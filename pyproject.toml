@@ -11,7 +11,12 @@ dependencies = []
 aws = ["boto3>=1.35"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = [
+    "moto[dynamodb,s3]>=5",
+    "pytest>=8",
+    "pyyaml>=6",
+    "ruff>=0.8",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

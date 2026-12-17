@@ -1,0 +1,273 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Paala: nightly frost warnings for rabi farmers in North India. Telegram bot, nightly Step Functions run,
+  DynamoDB, Polly voice and a read-only API for the dashboard. See planning/PAALA_PLAN.md §2.
+
+Parameters:
+  TokenParam:
+    Type: String
+    Default: /paala/telegram-token
+    Description: SSM SecureString holding the Telegram bot token (created by hand, never in git).
+  SecretParam:
+    Type: String
+    Default: /paala/webhook-secret
+    Description: SSM SecureString holding the webhook secret Telegram echoes back.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: src/
+    MemorySize: 256
+    Timeout: 30
+    Environment:
+      Variables:
+        FARMS_TABLE: !Ref FarmsTable
+        CELLS_TABLE: !Ref CellForecastsTable
+        ALERTS_TABLE: !Ref AlertsTable
+        FEEDBACK_TABLE: !Ref FeedbackTable
+        BUCKET: !Ref DataBucket
+        TOKEN_PARAM: !Ref TokenParam
+        SECRET_PARAM: !Ref SecretParam
+    Tags:
+      project: paala
+
+Resources:
+  # --- Storage (PAALA_PLAN.md §6) ---------------------------------------------------------------------------------
+  FarmsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: farm_id, AttributeType: S }
+        - { AttributeName: cell_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: farm_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_cell
+          KeySchema:
+            - { AttributeName: cell_id, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+      Tags: [{ Key: project, Value: paala }]
+
+  CellForecastsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: cell_id, AttributeType: S }
+        - { AttributeName: night, AttributeType: S }
+      KeySchema:
+        - { AttributeName: cell_id, KeyType: HASH }
+        - { AttributeName: night, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
+      Tags: [{ Key: project, Value: paala }]
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: farm_id, AttributeType: S }
+        - { AttributeName: night, AttributeType: S }
+      KeySchema:
+        - { AttributeName: farm_id, KeyType: HASH }
+        - { AttributeName: night, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: by_night
+          KeySchema:
+            - { AttributeName: night, KeyType: HASH }
+            - { AttributeName: farm_id, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      Tags: [{ Key: project, Value: paala }]
+
+  FeedbackTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: farm_id, AttributeType: S }
+        - { AttributeName: night, AttributeType: S }
+      KeySchema:
+        - { AttributeName: farm_id, KeyType: HASH }
+        - { AttributeName: night, KeyType: RANGE }
+      Tags: [{ Key: project, Value: paala }]
+
+  # Audio cache (audio/), run reports (runs/) and the dashboard's JSON (public/). Private; the API reads it.
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - { Id: expire-run-reports, Status: Enabled, Prefix: runs/, ExpirationInDays: 90 }
+      Tags: [{ Key: project, Value: paala }]
+
+  # --- HTTP API: Telegram webhook and the dashboard's data ---------------------------------------------------------
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowMethods: [GET]
+        AllowOrigins: ["*"]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+      Tags:
+        project: paala
+
+  BotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.webhook
+      Description: Telegram webhook - sign-up, commands, morning answers
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref FarmsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AlertsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FeedbackTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CellForecastsTable }
+        - SSMParameterReadPolicy: { ParameterName: paala/* }
+        - Statement:
+            - Effect: Allow
+              Action: kms:Decrypt  # SecureString with the default aws/ssm key, only through SSM
+              Resource: "*"
+              Condition:
+                StringEquals: { kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com" }
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /telegram/webhook }
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.api
+      Description: Read-only JSON for the dashboard (tonight's map, backtest)
+      Policies:
+        - S3ReadPolicy: { BucketName: !Ref DataBucket }
+      Events:
+        Tonight:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /api/tonight }
+        Backtest:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /api/backtest }
+
+  # --- Nightly run (16:30 IST) and morning follow-up (07:30 IST) ---------------------------------------------------
+  PlannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.planner
+      Description: Nightly step 1 - cells to fetch
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref FarmsTable }
+
+  FetchScoreFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.fetch_score
+      Description: Nightly step 2 - Open-Meteo 00 UTC run per batch of cells
+      Timeout: 120
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref CellForecastsTable }
+
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.notify
+      Description: Nightly step 3 - decide, send text and Hindi voice, record
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref FarmsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AlertsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CellForecastsTable }
+        - S3CrudPolicy: { BucketName: !Ref DataBucket }
+        - SSMParameterReadPolicy: { ParameterName: paala/* }
+        - Statement:
+            - Effect: Allow
+              Action: kms:Decrypt  # SecureString with the default aws/ssm key, only through SSM
+              Resource: "*"
+              Condition:
+                StringEquals: { kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com" }
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+
+  SummariseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.summarise
+      Description: Nightly step 4 - run report, metrics, tonight's public map
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref CellForecastsTable }
+        - S3WritePolicy: { BucketName: !Ref DataBucket }
+        - Statement:
+            - Effect: Allow
+              Action: cloudwatch:PutMetricData
+              Resource: "*"
+              Condition:
+                StringEquals: { cloudwatch:namespace: Paala }
+
+  MorningFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.aws.morning
+      Description: 07:30 IST - asks alerted farms whether they saw frost
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref FarmsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref AlertsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref FeedbackTable }
+        - SSMParameterReadPolicy: { ParameterName: paala/* }
+        - Statement:
+            - Effect: Allow
+              Action: kms:Decrypt  # SecureString with the default aws/ssm key, only through SSM
+              Resource: "*"
+              Condition:
+                StringEquals: { kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com" }
+      Events:
+        Morning:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(30 7 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  NightlyRun:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/nightly.asl.json
+      DefinitionSubstitutions:
+        PlannerArn: !GetAtt PlannerFunction.Arn
+        FetchScoreArn: !GetAtt FetchScoreFunction.Arn
+        NotifyArn: !GetAtt NotifyFunction.Arn
+        SummariseArn: !GetAtt SummariseFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref PlannerFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref FetchScoreFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref NotifyFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref SummariseFunction }
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(30 16 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+      Tags:
+        project: paala
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API (the dashboard reads /api/tonight and /api/backtest)
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  WebhookUrl:
+    Description: Give this to Telegram's setWebhook, with the secret from SecretParam
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/telegram/webhook
+  DataBucketName:
+    Value: !Ref DataBucket
+  NightlyRunArn:
+    Value: !Ref NightlyRun

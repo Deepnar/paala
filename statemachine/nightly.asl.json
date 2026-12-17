@@ -1,0 +1,59 @@
+{
+  "Comment": "Paala nightly run at 16:30 IST: plan cells, fetch and score them, notify farms, summarise. See PAALA_PLAN.md §2.",
+  "StartAt": "ListCells",
+  "States": {
+    "ListCells": {
+      "Type": "Task",
+      "Resource": "${PlannerArn}",
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed", "Lambda.ServiceException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Next": "FetchAndScore"
+    },
+    "FetchAndScore": {
+      "Type": "Map",
+      "ItemsPath": "$.batches",
+      "ItemSelector": { "night.$": "$.night", "cells.$": "$$.Map.Item.Value" },
+      "MaxConcurrency": 5,
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "FetchScore",
+        "States": {
+          "FetchScore": {
+            "Type": "Task",
+            "Resource": "${FetchScoreArn}",
+            "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2 }],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.fetched",
+      "Next": "Notify"
+    },
+    "Notify": {
+      "Type": "Map",
+      "ItemsPath": "$.batches",
+      "ItemSelector": { "night.$": "$.night", "cells.$": "$$.Map.Item.Value" },
+      "MaxConcurrency": 5,
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "NotifyCells",
+        "States": {
+          "NotifyCells": {
+            "Type": "Task",
+            "Resource": "${NotifyArn}",
+            "Comment": "Safe to retry: a farm already alerted tonight is skipped.",
+            "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 20, "MaxAttempts": 2, "BackoffRate": 2 }],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.notified",
+      "Next": "Summarise"
+    },
+    "Summarise": {
+      "Type": "Task",
+      "Resource": "${SummariseArn}",
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "End": true
+    }
+  }
+}
