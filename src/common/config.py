@@ -9,6 +9,11 @@ from __future__ import annotations
 # --- Region and grid -------------------------------------------------------------------------------------------
 TIMEZONE = "Asia/Kolkata"
 GRID_DEG = 0.25  # forecast cell size; Paala warns about an area (~25 km), never an exact field
+# The public "tonight" map covers a fixed box of the frost belt on a coarser grid, whether or not anyone farms
+# there, so the map never reveals where signed-up farms are. Each map cell is also a normal 0.25° cell.
+MAP_LAT: tuple[float, float] = (26.0, 32.5)
+MAP_LON: tuple[float, float] = (73.0, 79.0)
+MAP_STEP_DEG = 0.5
 
 # --- Forecast sources ------------------------------------------------------------------------------------------
 # Models fetched for every cell. Agreement between them is the main signal. (verify names for India)
@@ -60,3 +65,12 @@ FARM_OFFSET_LIMIT_C = 2.0
 # "Not sure" messages go only where frost is plausible: the coldest model's ground estimate is within this margin
 # of the crop threshold. Otherwise a warm night with disagreeing models stays silent. (tune)
 NOT_SURE_MARGIN_C = 2.0
+
+# --- Voice (Amazon Polly) --------------------------------------------------------------------------------------
+# Kajal (neural) speaks Hindi and Indian English. Each distinct message is synthesised once and cached in S3.
+POLLY_VOICES: dict[str, tuple[str, str, str]] = {  # lang -> (VoiceId, Engine, LanguageCode)
+    "hi": ("Kajal", "neural", "hi-IN"),
+    "en": ("Kajal", "neural", "en-IN"),
+}
+AUDIO_FORMAT = "mp3"  # sent with sendAudio; an OGG/Opus voice note (sendVoice) needs Polly's ogg_opus (verify)
+AUDIO_LINK_TTL_S = 3600  # presigned link Telegram downloads the audio from

@@ -33,4 +33,4 @@ def run_night(store: Store, night_date: date, now: datetime, get_json: GetJson =
     cells = [c["cell_id"] for c in plan(store)]
     fetched = fetch_score(cells, night_date, store, now, get_json=get_json)
     results = tuple(notify_farm(f, store, night_date, now) for f in store.active_farms())
-    return NightRun(run_report(night_date, fetched, results, now), results)
+    return NightRun(run_report(night_date, fetched, [r.summary() for r in results], now), results)

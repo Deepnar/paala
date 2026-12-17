@@ -11,13 +11,13 @@ from common.crops import get_crop
 from common.grid import cell_center
 from common.risk import assess
 from common.store import CellNight
-from handlers.notify import NotifyResult
 
 
-def run_report(night_date: date, fetched: Sequence[dict], notified: Sequence[NotifyResult], now: datetime) -> dict:
-    """What happened tonight, for logs and a CloudWatch metric. Holds no farm ids or chat ids."""
-    kinds = Counter(r.decision.kind.value if r.decision.kind else "silent" for r in notified)
-    reasons = Counter(r.decision.reason for r in notified if r.decision.kind is None)
+def run_report(night_date: date, fetched: Sequence[dict], notified: Sequence[dict], now: datetime) -> dict:
+    """What happened tonight, for logs and a CloudWatch metric. `notified` holds `NotifyResult.summary()` dicts,
+    plus "sent": False where a send failed. Holds no farm ids or chat ids."""
+    kinds = Counter(r["kind"] for r in notified)
+    reasons = Counter(r["reason"] for r in notified if r["kind"] == "silent")
     return {
         "night": night_date.isoformat(),
         "finished_at": now.isoformat(timespec="seconds"),
@@ -29,6 +29,7 @@ def run_report(night_date: date, fetched: Sequence[dict], notified: Sequence[Not
         "not_sure": kinds.get("not_sure", 0),
         "silent": kinds.get("silent", 0),
         "silent_reasons": dict(sorted(reasons.items())),
+        "send_failed": sum(1 for r in notified if r.get("sent") is False),
     }
 
 

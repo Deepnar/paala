@@ -1,13 +1,17 @@
-"""Telegram Bot API shapes: reading webhook updates and building the calls Paala makes. No network here.
+"""Telegram Bot API shapes: reading webhook updates and building the calls Paala makes.
 
 Handlers return a list of `Outgoing` calls; whatever runs them (the Lambda, or a local dry run that prints them)
-decides how they are sent. That keeps every bot decision testable without a bot token.
+decides how they are sent. That keeps every bot decision testable without a bot token. `call` is the one function
+that talks to the Bot API.
 """
 
 from __future__ import annotations
 
 import hmac
-from collections.abc import Mapping, Sequence
+import json
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
@@ -91,3 +95,46 @@ def remove_keyboard() -> dict:
 
 def answer_callback(callback_id: str) -> Outgoing:
     return Outgoing("answerCallbackQuery", {"callback_query_id": callback_id})
+
+
+def send_audio(chat_id: int, audio_url: str, caption: str | None = None) -> Outgoing:
+    payload: dict[str, object] = {"chat_id": chat_id, "audio": audio_url}
+    if caption:
+        payload["caption"] = caption
+    return Outgoing("sendAudio", payload)
+
+
+class BotApiError(RuntimeError):
+    """The Bot API answered ok=false, or could not be reached. `code` is Telegram's error_code when it gave one."""
+
+    def __init__(self, message: str, code: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+PostJson = Callable[[str, Mapping[str, object]], Mapping]
+
+
+def http_post_json(url: str, body: Mapping[str, object], timeout: float = 15.0) -> Mapping:
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:  # the Bot API puts its reason in the JSON body of 4xx answers
+        try:
+            return json.loads(exc.read().decode("utf-8"))
+        except (ValueError, OSError):
+            raise BotApiError(f"HTTP {exc.code}", code=exc.code) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise BotApiError(type(exc).__name__) from exc
+
+
+def call(token: str, out: Outgoing, post: PostJson = http_post_json) -> Mapping:
+    """Run one Bot API call. Returns its `result`; raises BotApiError (never with the token in the message)."""
+    answer = post(f"https://api.telegram.org/bot{token}/{out.method}", dict(out.payload))
+    if not answer.get("ok"):
+        code = answer.get("error_code")
+        raise BotApiError(f"{out.method}: {code} {answer.get('description', '')}".strip(), code=code)
+    return answer.get("result") or {}

@@ -24,6 +24,10 @@ class NotifyResult:
     level: str | None
     outgoing: tuple[Outgoing, ...] = ()
 
+    def summary(self) -> dict:
+        """What the run report needs, with no farm or chat id, so it can pass through Step Functions and logs."""
+        return {"kind": self.decision.kind.value if self.decision.kind else "silent", "reason": self.decision.reason}
+
 
 def notify_farm(farm: Farm, store: Store, night_date: date, now: datetime) -> NotifyResult:
     if not farm.ready or farm.crop is None or farm.sow_month is None or farm.cell_id is None:

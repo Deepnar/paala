@@ -20,3 +20,15 @@ def cell_id(lat: float, lon: float) -> str:
 def cell_center(cid: str) -> tuple[float, float]:
     lat, lon = cid.split("_")
     return float(lat), float(lon)
+
+
+def map_cells() -> list[str]:
+    """The fixed cells of the public map (config.MAP_*), south-west to north-east."""
+    step = config.MAP_STEP_DEG
+    n_lat = round((config.MAP_LAT[1] - config.MAP_LAT[0]) / step)
+    n_lon = round((config.MAP_LON[1] - config.MAP_LON[0]) / step)
+    return [
+        cell_id(config.MAP_LAT[0] + i * step, config.MAP_LON[0] + j * step)
+        for i in range(n_lat + 1)
+        for j in range(n_lon + 1)
+    ]
