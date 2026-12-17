@@ -53,11 +53,23 @@ def _deg_speech_hi(v: float) -> str:
 
 def _deg_speech_en(v: float) -> str:
     r = round(v)
-    return f"minus {abs(r)} degrees" if r < 0 else f"{r} degree{'s' if r != 1 else ''}"
+    unit = "degree" if abs(r) == 1 else "degrees"
+    return f"minus {abs(r)} {unit}" if r < 0 else f"{r} {unit}"
 
 
 def _rain_expected(a: Assessment) -> bool:
     return a.rain_24h is not None and a.rain_24h >= config.RAIN_SKIP_IRRIGATION_MM
+
+
+def _crop_low(a: Assessment) -> float | None:
+    """The estimated low at crop height, when it rounds to a different whole degree than the air low.
+
+    The air low is what a thermometer or a weather app shows; the crop-level estimate is what frost damage follows.
+    Both go in the message so the farmer sees the number the warning is really about.
+    """
+    if a.severity is None or a.tmin_median is None or round(a.severity) >= round(a.tmin_median):
+        return None
+    return a.severity
 
 
 def _cold_night(a: Assessment) -> bool:
@@ -89,8 +101,11 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         past = f" पिछली {record[1]} चेतावनियों में से {record[0]} के बाद आपके इलाके के किसानों ने पाला देखा।" if record else ""
         foot = " यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।"
         when = hour_hi(a.coldest_time)
-        temp_t = f" तापमान {when} के आसपास लगभग {deg_text(a.tmin_median)} तक जा सकता है।"
-        temp_s = f" तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है।"
+        low = _crop_low(a)
+        temp_t = f" हवा का तापमान {when} के आसपास लगभग {deg_text(a.tmin_median)} तक जा सकता है"
+        temp_s = f" हवा का तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है"
+        temp_t += f", और फसल के पास लगभग {deg_text(low)} तक।" if low is not None else "।"
+        temp_s += f", और फसल के पास लगभग {_deg_speech_hi(low)} तक।" if low is not None else "।"
         cold = COLD_LINE["hi"] if _cold_night(a) else ""
         text = head + temp_t + sky + crop_line + agree + " " + advice + cold + past + foot
         speech = head + temp_s + sky + crop_line + " " + advice + cold + past + " यह IMD की आधिकारिक चेतावनी नहीं है।"
@@ -104,7 +119,9 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
             else "IMD ਦੀ ਸਲਾਹ: ਅੱਜ ਸ਼ਾਮ ਖੇਤ ਨੂੰ ਹਲਕਾ ਪਾਣੀ ਲਾਓ।"
         )
         head = f"ਕੋਰੇ ਦੀ ਚੇਤਾਵਨੀ: ਅੱਜ ਰਾਤ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰਾ ਪੈਣ ਦਾ ਖ਼ਤਰਾ {level} ਹੈ।"
-        temp = f" ਤਾਪਮਾਨ {hour_pa(a.coldest_time)} ਦੇ ਆਸ-ਪਾਸ ਲਗਭਗ {deg_text(a.tmin_median)} ਤੱਕ ਜਾ ਸਕਦਾ ਹੈ।"
+        low = _crop_low(a)
+        temp = f" ਹਵਾ ਦਾ ਤਾਪਮਾਨ {hour_pa(a.coldest_time)} ਦੇ ਆਸ-ਪਾਸ ਲਗਭਗ {deg_text(a.tmin_median)} ਤੱਕ ਜਾ ਸਕਦਾ ਹੈ"
+        temp += f", ਅਤੇ ਫ਼ਸਲ ਕੋਲ ਲਗਭਗ {deg_text(low)} ਤੱਕ।" if low is not None else "।"
         crop_line = f" ਤੁਹਾਡੀ {crop.name_pa or crop.name_hi} ਦੀ ਫ਼ਸਲ ਹੁਣ {crop.stage_pa or crop.stage_hi} ਦੀ ਹਾਲਤ ਵਿੱਚ ਹੈ।"
         agree = f" {a.n_models} ਵਿੱਚੋਂ {a.agreeing} ਮੌਸਮ ਮਾਡਲ ਕੋਰੇ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰ ਰਹੇ ਹਨ।"
         past = f" ਪਿਛਲੀਆਂ {record[1]} ਚੇਤਾਵਨੀਆਂ ਵਿੱਚੋਂ {record[0]} ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੇ ਇਲਾਕੇ ਦੇ ਕਿਸਾਨਾਂ ਨੇ ਕੋਰਾ ਵੇਖਿਆ।" if record else ""
@@ -122,8 +139,11 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         )
         head = f"Frost warning: the risk of frost in your area tonight is {level}."
         when = hour_en(a.coldest_time)
-        temp_t = f" The temperature may fall to about {deg_text(a.tmin_median)} around {when}."
-        temp_s = f" The temperature may fall to about {_deg_speech_en(a.tmin_median)} around {when}."
+        low = _crop_low(a)
+        temp_t = f" The air may fall to about {deg_text(a.tmin_median)} around {when}"
+        temp_s = f" The air may fall to about {_deg_speech_en(a.tmin_median)} around {when}"
+        temp_t += f", and to about {deg_text(low)} at crop height." if low is not None else "."
+        temp_s += f", and to about {_deg_speech_en(low)} at crop height." if low is not None else "."
         crop_line = f" Your {crop.name_en.lower()} is at the {crop.stage_en} stage."
         agree = f" {a.agreement_text} point to frost."
         past = f" Farmers near you saw frost after {record[0]} of the last {record[1]} warnings." if record else ""

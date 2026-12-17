@@ -1414,8 +1414,8 @@
    }
   ],
   "alert_text": {
-   "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
-   "en": "Frost warning: the risk of frost in your area tonight is high. The temperature may fall to about -4°C around 6 AM. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
+   "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। हवा का तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है, और फसल के पास लगभग -6°C तक। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
+   "en": "Frost warning: the risk of frost in your area tonight is high. The air may fall to about -4°C around 6 AM, and to about -6°C at crop height. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
   }
  },
  "replays": [
@@ -1464,8 +1464,8 @@
     }
    ],
    "alert_text": {
-    "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
-    "en": "Frost warning: the risk of frost in your area tonight is high. The temperature may fall to about -4°C around 6 AM. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
+    "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। हवा का तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है, और फसल के पास लगभग -6°C तक। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
+    "en": "Frost warning: the risk of frost in your area tonight is high. The air may fall to about -4°C around 6 AM, and to about -6°C at crop height. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
    }
   }
  ]

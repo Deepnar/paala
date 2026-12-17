@@ -78,3 +78,22 @@ def test_cold_night_line_for_animals_and_elderly_only_at_or_below_two():
     mild = assessment(3.0, 3.5, 4.0, crit=4.0)
     assert mild.tmin_median > 2.0
     assert "keep animals" not in frost_alert(mild, MUSTARD, "en").text
+
+
+def test_alert_gives_the_crop_level_low_beside_the_air_low_in_every_language():
+    a = assessment(2.6, 2.8, 3.0)  # clear and calm: crop level about 4 °C below the air
+    assert round(a.tmin_median) == 3 and round(a.severity) == -1
+    hi, pa, en = (frost_alert(a, MUSTARD, lang) for lang in ("hi", "pa", "en"))
+    assert "हवा का तापमान" in hi.text and "3°C" in hi.text and "फसल के पास लगभग -1°C" in hi.text
+    assert "फसल के पास लगभग माइनस 1 डिग्री" in hi.speech
+    assert "ਹਵਾ ਦਾ ਤਾਪਮਾਨ" in pa.text and "ਫ਼ਸਲ ਕੋਲ ਲਗਭਗ -1°C" in pa.text
+    assert "The air may fall to about 3°C" in en.text and "about -1°C at crop height" in en.text
+    assert "about minus 1 degree at crop height" in en.speech
+
+
+def test_no_crop_level_line_when_it_rounds_to_the_air_low():
+    from dataclasses import replace
+
+    a = replace(assessment(2.6, 2.8, 3.0), severity=2.9)
+    en = frost_alert(a, MUSTARD, "en")
+    assert "crop height" not in en.text and en.text.count("°C") == 1
