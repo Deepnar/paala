@@ -53,7 +53,8 @@ def test_failed_fetch_is_reported_not_raised():
 
     s = store_with(signed_up_farm(1))
     run = run_night(s, NIGHT, NOW, get_json=broken)
-    assert run.report["cells_failed"] == 1 and run.report["silent_reasons"] == {"no_forecast_stored": 1}
+    assert run.report["cells_failed"] == 1 and run.report["errors"] == {"TimeoutError": 1}
+    assert run.report["silent_reasons"] == {"no_forecast_stored": 1}
 
 
 def test_morning_asks_only_farms_that_were_alerted():

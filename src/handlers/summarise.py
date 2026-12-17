@@ -23,6 +23,7 @@ def run_report(night_date: date, fetched: Sequence[dict], notified: Sequence[Not
         "finished_at": now.isoformat(timespec="seconds"),
         "cells": len(fetched),
         "cells_failed": sum(1 for f in fetched if not f.get("ok")),
+        "errors": dict(sorted(Counter(f["error"] for f in fetched if f.get("error")).items())),
         "farms": len(notified),
         "alerts": kinds.get("alert", 0),
         "not_sure": kinds.get("not_sure", 0),
