@@ -19,6 +19,7 @@ samconfig.local.toml
 
 # Backtest outputs and caches
 data/cache/
+data/stations/
 results/*.json
 !results/.gitkeep
 

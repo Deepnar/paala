@@ -59,8 +59,11 @@ uv run ruff check .
 # score tonight for one place (needs internet)
 PYTHONPATH=src python -m tonight --lat 29.91 --lon 73.88 --crop mustard --sow 10
 
-# backtest on the training seasons; the held-out winter needs --final
-PYTHONPATH=src python -m backtest.runner --split tune --out results/tune.json
+# station minima from NOAA GSOD for the backtest towns (prints the station picked for each town)
+PYTHONPATH=src python scripts/fetch_gsod.py --split tune
+
+# backtest on the training seasons against those stations; the held-out winter needs --final
+PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations --out results/tune.json
 
 # regenerate the synthetic sample the dashboard shows until real results exist
 PYTHONPATH=src python scripts/make_sample_results.py web/public/sample-results.json
