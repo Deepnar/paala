@@ -71,3 +71,33 @@ export type Results = {
   locations: Record<string, LocationResult>;
   replay: Replay | null;
 };
+
+export type RiskLevel = "none" | "medium" | "high";
+
+export type TonightCell = {
+  cell_id: string;
+  lat: number;
+  lon: number;
+  level: RiskLevel;
+  not_sure: boolean;
+  agreeing: number;
+  n_models: number;
+  tmin_c: number | null;
+  ground_c: number | null;
+  clear_calm: boolean;
+  coldest_time: string | null;
+};
+
+export type Tonight = {
+  meta: {
+    night: string;
+    crop: string;
+    crit_c: number;
+    grid_deg: number;
+    note: string;
+    attribution: string;
+    sample?: boolean;
+  };
+  cells: TonightCell[];
+  towns?: { name: string; lat: number; lon: number; cell_id: string }[];
+};

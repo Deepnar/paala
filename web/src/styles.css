@@ -29,6 +29,12 @@
   --quiet-light: #e4e7ec;
   --quiet-dark: #262b33;
 
+  /* Tonight's risk: one blue ramp, ordinal, checked with the validator (--ordinal) on both surfaces. */
+  --risk-med-light: #84b9f3;
+  --risk-med-dark: #1b64be;
+  --risk-high-light: #1757ac;
+  --risk-high-dark: #84b9f3;
+
   --page: light-dark(var(--page-light), var(--page-dark));
   --surface: light-dark(var(--surface-light), var(--surface-dark));
   --surface2: light-dark(var(--surface2-light), var(--surface2-dark));
@@ -41,6 +47,8 @@
   --miss: light-dark(var(--miss-light), var(--miss-dark));
   --fa: light-dark(var(--fa-light), var(--fa-dark));
   --quiet: light-dark(var(--quiet-light), var(--quiet-dark));
+  --risk-med: light-dark(var(--risk-med-light), var(--risk-med-dark));
+  --risk-high: light-dark(var(--risk-high-light), var(--risk-high-dark));
 
   --radius: 14px;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
@@ -60,6 +68,8 @@
     --miss: var(--miss-light);
     --fa: var(--fa-light);
     --quiet: var(--quiet-light);
+    --risk-med: var(--risk-med-light);
+    --risk-high: var(--risk-high-light);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -75,6 +85,8 @@
       --miss: var(--miss-dark);
       --fa: var(--fa-dark);
       --quiet: var(--quiet-dark);
+      --risk-med: var(--risk-med-dark);
+      --risk-high: var(--risk-high-dark);
     }
   }
 }
@@ -818,9 +830,96 @@ footer {
   text-align: center;
 }
 
+/* Tonight map */
+.riskmap {
+  position: relative;
+  max-width: 40rem;
+  margin: 0.5rem auto 0;
+}
+.riskmap svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  height: auto;
+  touch-action: pan-y;
+}
+.tick line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.tick text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+.rc-none {
+  fill: var(--quiet);
+  background: var(--quiet);
+}
+.rc-medium {
+  fill: var(--risk-med);
+  background: var(--risk-med);
+}
+.rc-high {
+  fill: var(--risk-high);
+  background: var(--risk-high);
+}
+.rc-unsure {
+  fill: url(#hatch);
+  background: repeating-linear-gradient(45deg, var(--quiet) 0 2px, var(--muted) 2px 3px);
+}
+.hatch-bg {
+  fill: var(--quiet);
+}
+.hatch-line {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+.rc.is-hover {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.town circle {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.town text {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.maptip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.1rem;
+  min-width: 12rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 0.8rem;
+  pointer-events: none;
+  transform: translate(12px, 12px);
+}
+.maptip.flip {
+  transform: translate(calc(-100% - 12px), 12px);
+}
+.maptip span {
+  color: var(--muted);
+}
+
 @media (forced-colors: active) {
   .cell,
   .swatch,
+  .rc,
   .bar-fill {
     forced-color-adjust: none;
   }

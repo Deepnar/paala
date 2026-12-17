@@ -28,7 +28,8 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 | Backtest (`src/backtest/`) | code done, tested on synthetic data; real run pending |
 | AWS stack (SAM) | not started |
 | Telegram bot | not started |
-| Dashboard | track record and how-it-works pages, on sample data until real results land |
+| Dashboard | track record, tonight's map and how-it-works pages, on sample data until real results land |
+| Bot and nightly run | sign-up, commands, alert decisions and morning follow-up as tested code; not yet live |
 
 ## How Paala decides
 
@@ -74,6 +75,10 @@ PYTHONPATH=src python -m backtest.tune results/tune_nights.json --out results/tu
 
 # regenerate the synthetic sample the dashboard shows until real results exist
 PYTHONPATH=src python scripts/make_sample_results.py web/public/sample-results.json
+PYTHONPATH=src python scripts/make_sample_tonight.py web/public/sample-tonight.json
+
+# tonight's nightly run against made-up farms in the backtest towns: prints what would be sent, sends nothing
+PYTHONPATH=src python scripts/dry_run_night.py --lang en --map-out web/public/tonight.json
 ```
 
 Dashboard (Vite + React):

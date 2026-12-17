@@ -2,10 +2,12 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { loadResults } from "./api";
 import { About } from "./pages/About";
 import { Backtest } from "./pages/Backtest";
+import { Tonight } from "./pages/Tonight";
 import type { EventKind, Results } from "./types";
 
 const TABS = [
   { id: "backtest", label: "Track record" },
+  { id: "tonight", label: "Tonight" },
   { id: "about", label: "How it works" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -39,7 +41,7 @@ export function App() {
           Paala <span lang="hi">पाला</span>
         </h1>
         <p className="lede">A nightly frost warning for rabi farmers, with every past warning scored in public.</p>
-        {results && (
+        {results && tab === "backtest" && (
           <ul className="chips" aria-label="About this score">
             <li>
               Season{results.meta.seasons.length > 1 ? "s" : ""}{" "}
@@ -52,7 +54,7 @@ export function App() {
         )}
       </header>
 
-      {results?.meta.sample && (
+      {results?.meta.sample && tab === "backtest" && (
         <p className="banner" role="status">
           <strong>Sample data</strong>
           <span>{results.meta.note ?? "Not real results."}</span>
@@ -79,9 +81,10 @@ export function App() {
       </div>
 
       <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
-        {error && <p className="note">Could not load results: {error}</p>}
-        {!error && !results && <p className="muted">Loading…</p>}
+        {tab === "backtest" && error && <p className="note">Could not load results: {error}</p>}
+        {tab === "backtest" && !error && !results && <p className="muted">Loading…</p>}
         {results && tab === "backtest" && <Backtest results={results} event={event} setEvent={setEvent} />}
+        {tab === "tonight" && <Tonight />}
         {tab === "about" && <About attribution={results?.meta.attribution ?? "Weather data by Open-Meteo.com (CC BY 4.0)"} />}
       </main>
 
