@@ -69,6 +69,9 @@ PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations 
 PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations --out results/tune.json \
   --dump-nights results/tune_nights.json
 
+# fit each model's warm bias and the clear-night thresholds on those tune nights, with a leave-one-winter-out check
+PYTHONPATH=src python -m backtest.tune results/tune_nights.json --out results/tune_fit.json
+
 # regenerate the synthetic sample the dashboard shows until real results exist
 PYTHONPATH=src python scripts/make_sample_results.py web/public/sample-results.json
 ```
