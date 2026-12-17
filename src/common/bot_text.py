@@ -1,6 +1,7 @@
-"""Chat wording for sign-up and commands, in Hindi and English. Alert wording lives in `messages.py`.
+"""Chat wording for sign-up and commands, in Hindi, Punjabi (Gurmukhi) and English. Alerts live in `messages.py`.
 
-Hand-written, not machine translated. A native Hindi reader should check every line before the demo.
+Hand-written, not machine translated. A native Hindi reader and a native Punjabi reader should check every line
+before the demo. Punjabi uses ਕੋਰਾ for frost, the everyday word in Punjab; the bot's name stays Paala.
 """
 
 from __future__ import annotations
@@ -21,6 +22,20 @@ MONTHS = {
         "अक्टूबर",
         "नवंबर",
         "दिसंबर",
+    ),
+    "pa": (
+        "ਜਨਵਰੀ",
+        "ਫ਼ਰਵਰੀ",
+        "ਮਾਰਚ",
+        "ਅਪ੍ਰੈਲ",
+        "ਮਈ",
+        "ਜੂਨ",
+        "ਜੁਲਾਈ",
+        "ਅਗਸਤ",
+        "ਸਤੰਬਰ",
+        "ਅਕਤੂਬਰ",
+        "ਨਵੰਬਰ",
+        "ਦਸੰਬਰ",
     ),
     "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
 }
@@ -71,6 +86,50 @@ TEXT: dict[str, dict[str, str]] = {
         "no": "नहीं",
         "unsure": "पता नहीं",
     },
+    "pa": {
+        "consent": (
+            "ਪਾਲਾ ਤੁਹਾਨੂੰ ਸਿਰਫ਼ ਉਨ੍ਹਾਂ ਰਾਤਾਂ ਨੂੰ ਦੱਸੇਗਾ ਜਦੋਂ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰਾ ਪੈਣ ਦਾ ਖ਼ਤਰਾ ਹੋਵੇ।\n\n"
+            "ਇਸ ਲਈ ਅਸੀਂ ਇਹ ਰੱਖਾਂਗੇ: ਤੁਹਾਡੇ ਖੇਤ ਦੀ ਥਾਂ, ਫ਼ਸਲ, ਬਿਜਾਈ ਦਾ ਮਹੀਨਾ ਅਤੇ ਤੁਹਾਡੇ ਜਵਾਬ। "
+            "ਇਹ ਕਿਸੇ ਹੋਰ ਨੂੰ ਨਹੀਂ ਦਿੱਤੇ ਜਾਂਦੇ। ਰੋਕਣ ਲਈ /stop ਅਤੇ ਸਭ ਮਿਟਾਉਣ ਲਈ /delete ਭੇਜੋ।\n\n"
+            "ਇਹ IMD ਦੀ ਸਰਕਾਰੀ ਚੇਤਾਵਨੀ ਨਹੀਂ ਹੈ। ਕੀ ਤੁਸੀਂ ਸਹਿਮਤ ਹੋ?"
+        ),
+        "agree": "ਹਾਂ, ਸਹਿਮਤ ਹਾਂ",
+        "disagree": "ਨਹੀਂ",
+        "declined": "ਠੀਕ ਹੈ, ਕੁਝ ਵੀ ਨਹੀਂ ਰੱਖਿਆ ਗਿਆ। ਕਦੇ ਵੀ /start ਭੇਜ ਕੇ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ।",
+        "ask_location": "ਹੇਠਲੇ ਬਟਨ ਨਾਲ ਆਪਣੇ ਖੇਤ ਦੀ ਥਾਂ ਭੇਜੋ (ਖੇਤ ਵਿੱਚ ਖੜ੍ਹ ਕੇ ਭੇਜੋ ਤਾਂ ਸਭ ਤੋਂ ਵਧੀਆ)।",
+        "location_button": "📍 ਖੇਤ ਦੀ ਥਾਂ ਭੇਜੋ",
+        "outside": "ਇਹ ਥਾਂ ਭਾਰਤ ਤੋਂ ਬਾਹਰ ਲੱਗਦੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਖੇਤ ਦੀ ਥਾਂ ਭੇਜੋ।",
+        "ask_crop": "ਤੁਹਾਡੀ ਮੁੱਖ ਫ਼ਸਲ ਕਿਹੜੀ ਹੈ?",
+        "ask_sow": "ਬਿਜਾਈ ਕਿਹੜੇ ਮਹੀਨੇ ਹੋਈ ਸੀ?",
+        "ask_power": "ਤੁਸੀਂ ਖੇਤ ਨੂੰ ਪਾਣੀ ਕਦੋਂ ਲਾ ਸਕਦੇ ਹੋ (ਬਿਜਲੀ ਕਦੋਂ ਆਉਂਦੀ ਹੈ)?",
+        "power_evening": "ਸ਼ਾਮ",
+        "power_night": "ਰਾਤ",
+        "power_morning": "ਸਵੇਰ",
+        "power_none": "ਪਾਣੀ ਨਹੀਂ ਲਾ ਸਕਦੇ",
+        "done": (
+            "ਹੋ ਗਿਆ। {crop}, ਬਿਜਾਈ {month}।\n\n"
+            "ਪਾਲਾ ਸ਼ਾਮ 5 ਵਜੇ ਤੱਕ ਸਿਰਫ਼ ਖ਼ਤਰੇ ਵਾਲੀਆਂ ਰਾਤਾਂ ਨੂੰ ਬੋਲੇਗਾ। ਬਹੁਤੀਆਂ ਰਾਤਾਂ ਚੁੱਪ ਰਹੇਗਾ। "
+            "ਚੇਤਾਵਨੀ ਤੁਹਾਡੇ ਇਲਾਕੇ (ਲਗਭਗ 25 ਕਿਲੋਮੀਟਰ) ਲਈ ਹੁੰਦੀ ਹੈ, ਠੀਕ ਤੁਹਾਡੇ ਖੇਤ ਲਈ ਨਹੀਂ। "
+            "ਲਿਖਤ ਪੰਜਾਬੀ ਵਿੱਚ ਆਵੇਗੀ, ਆਵਾਜ਼ ਵਾਲਾ ਸੁਨੇਹਾ ਹਿੰਦੀ ਵਿੱਚ।\n\n"
+            "/status: ਅੱਜ ਰਾਤ ਦਾ ਹਾਲ · /why: ਪੂਰਾ ਹਿਸਾਬ · /stop: ਰੋਕੋ · /delete: ਸਭ ਮਿਟਾਓ"
+        ),
+        "resumed": "ਪਾਲਾ ਫਿਰ ਚਾਲੂ ਹੈ। ਖ਼ਤਰੇ ਵਾਲੀਆਂ ਰਾਤਾਂ ਨੂੰ ਤੁਹਾਨੂੰ ਸੁਨੇਹਾ ਮਿਲੇਗਾ।",
+        "stopped": "ਪਾਲਾ ਰੋਕ ਦਿੱਤਾ ਗਿਆ। ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰਨ ਲਈ /start ਭੇਜੋ।",
+        "deleted": "ਤੁਹਾਡੀ ਸਾਰੀ ਜਾਣਕਾਰੀ ਮਿਟਾ ਦਿੱਤੀ ਗਈ।",
+        "not_ready": "ਪਹਿਲਾਂ ਸਾਈਨ-ਅੱਪ ਪੂਰਾ ਕਰੋ। /start ਭੇਜੋ।",
+        "status_pending": "ਅੱਜ ਰਾਤ ਦਾ ਅਨੁਮਾਨ ਅਜੇ ਤਿਆਰ ਨਹੀਂ। ਇਹ ਸ਼ਾਮ ਲਗਭਗ 4:30 ਵਜੇ ਆਉਂਦਾ ਹੈ।",
+        "status_none": "ਅੱਜ ਰਾਤ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰੇ ਦਾ ਖ਼ਤਰਾ ਨਹੀਂ ਦਿਸਦਾ।",
+        "status_medium": "ਅੱਜ ਰਾਤ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰੇ ਦਾ ਖ਼ਤਰਾ ਦਰਮਿਆਨਾ ਹੈ।",
+        "status_high": "ਅੱਜ ਰਾਤ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰੇ ਦਾ ਖ਼ਤਰਾ ਜ਼ਿਆਦਾ ਹੈ।",
+        "status_not_sure": "ਅੱਜ ਰਾਤ ਦਾ ਅਨੁਮਾਨ ਸਾਫ਼ ਨਹੀਂ, ਮੌਸਮ ਮਾਡਲ ਵੱਖ-ਵੱਖ ਗੱਲ ਕਹਿ ਰਹੇ ਹਨ।",
+        "status_detail": "{n_models} ਵਿੱਚੋਂ {agreeing} ਮੌਸਮ ਮਾਡਲ ਕੋਰੇ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰ ਰਹੇ ਹਨ। ਸਭ ਤੋਂ ਘੱਟ ਤਾਪਮਾਨ ਲਗਭਗ {t}।",
+        "help": "/status: ਅੱਜ ਰਾਤ ਦਾ ਹਾਲ · /why: ਪੂਰਾ ਹਿਸਾਬ · /stop: ਰੋਕੋ · /start: ਫਿਰ ਸ਼ੁਰੂ ਕਰੋ · /delete: ਸਭ ਮਿਟਾਓ",
+        "feedback_thanks": "ਧੰਨਵਾਦ। ਤੁਹਾਡਾ ਜਵਾਬ ਪਾਲਾ ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੇਗਾ।",
+        "morning": "ਕੀ ਅੱਜ ਸਵੇਰੇ ਤੁਹਾਡੇ ਖੇਤ ਵਿੱਚ ਕੋਰਾ ਦਿਸਿਆ?",
+        "yes": "ਹਾਂ",
+        "no": "ਨਹੀਂ",
+        "unsure": "ਪਤਾ ਨਹੀਂ",
+    },
     "en": {
         "consent": (
             "Paala tells you only on nights when frost is likely in your area.\n\n"
@@ -115,8 +174,8 @@ TEXT: dict[str, dict[str, str]] = {
         "unsure": "Not sure",
     },
 }
-LANG_PROMPT = "भाषा चुनें / Choose your language"
-LANG_BUTTONS = (("हिन्दी", "lang:hi"), ("English", "lang:en"))
+LANG_PROMPT = "भाषा चुनें / ਭਾਸ਼ਾ ਚੁਣੋ / Choose your language"
+LANG_BUTTONS = (("हिन्दी", "lang:hi"), ("ਪੰਜਾਬੀ", "lang:pa"), ("English", "lang:en"))
 
 
 def t(lang: str, key: str, **kw: object) -> str:
@@ -125,4 +184,4 @@ def t(lang: str, key: str, **kw: object) -> str:
 
 def crop_name(lang: str, key: str) -> str:
     c = CROPS[key]
-    return c.name_hi if lang == "hi" else c.name_en
+    return {"hi": c.name_hi, "pa": c.name_pa}.get(lang) or c.name_en

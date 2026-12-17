@@ -37,7 +37,7 @@ def sign_up(store, lang="hi"):
 def test_full_sign_up_activates_the_farm_only_at_the_end():
     store = MemoryStore()
     out = handle(Incoming(CHAT, text="/start"), store, NOW)
-    assert buttons(out) == ["lang:hi", "lang:en"]
+    assert buttons(out) == ["lang:hi", "lang:pa", "lang:en"]
     press(store, "lang:en")
     farm = store.get_farm(farm_id_for(CHAT))
     assert farm.step == "consent" and not farm.active
@@ -130,3 +130,15 @@ def test_webhook_secret_check():
     assert telegram.secret_ok({"x-telegram-bot-api-secret-token": "s3"}, "s3")
     assert not telegram.secret_ok({"X-Telegram-Bot-Api-Secret-Token": "nope"}, "s3")
     assert not telegram.secret_ok({}, "")
+
+
+def test_punjabi_sign_up_uses_gurmukhi_and_every_text_key_exists():
+    from common.bot_text import MONTHS, TEXT
+
+    assert set(TEXT["pa"]) == set(TEXT["hi"]) == set(TEXT["en"])
+    assert len(MONTHS["pa"]) == 12
+    store = MemoryStore()
+    out = sign_up(store, "pa")
+    assert "ਸਰ੍ਹੋਂ" in texts(out)[0] and "ਅਕਤੂਬਰ" in texts(out)[0]
+    assert store.get_farm(farm_id_for(CHAT)).lang == "pa"
+    assert "ਅੱਜ ਰਾਤ" in texts(handle(Incoming(CHAT, text="/status"), store, NOW))[0]

@@ -17,7 +17,7 @@ from common import openmeteo
 from common.alerts import Kind, decide
 from common.crops import get_crop, is_sensitive
 from common.grid import cell_center, cell_id
-from common.messages import frost_alert, not_sure
+from common.messages import LANGS, frost_alert, not_sure
 from common.openmeteo import Point
 from common.risk import assess, model_features
 
@@ -29,7 +29,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--crop", default="mustard")
     ap.add_argument("--sow", type=int, default=10, help="sowing month, 1-12")
     ap.add_argument("--date", type=date.fromisoformat, default=date.today())
-    ap.add_argument("--lang", choices=("hi", "en"), default="hi")
+    ap.add_argument("--lang", choices=LANGS, default="hi")
     args = ap.parse_args(argv)
 
     cid = cell_id(args.lat, args.lon)

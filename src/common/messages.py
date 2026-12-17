@@ -14,7 +14,7 @@ from common import config
 from common.crops import Crop
 from common.risk import Assessment, Level
 
-LANGS = ("hi", "en")
+LANGS = ("hi", "pa", "en")  # Punjabi is text only: its voice note is the Hindi speech (Polly has no Punjabi)
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,12 @@ def hour_hi(t: datetime) -> str:
     part = "सुबह" if 4 <= h < 12 else "शाम" if 16 <= h < 19 else "रात"
     h12 = h % 12 or 12
     return f"{part} {h12} बजे"
+
+
+def hour_pa(t: datetime) -> str:
+    h = t.hour
+    part = "ਸਵੇਰੇ" if 4 <= h < 12 else "ਸ਼ਾਮ" if 16 <= h < 19 else "ਰਾਤ"
+    return f"{part} {h % 12 or 12} ਵਜੇ"
 
 
 def hour_en(t: datetime) -> str:
@@ -77,6 +83,22 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         text = head + temp_t + sky + crop_line + agree + " " + advice + past + foot
         speech = head + temp_s + sky + crop_line + " " + advice + past + " यह IMD की आधिकारिक चेतावनी नहीं है।"
         return Message("hi", text, speech)
+    if lang == "pa":
+        level = "ਜ਼ਿਆਦਾ" if a.level is Level.HIGH else "ਦਰਮਿਆਨਾ"
+        sky = " ਅਸਮਾਨ ਸਾਫ਼ ਅਤੇ ਹਵਾ ਸ਼ਾਂਤ ਰਹੇਗੀ।" if a.clear_calm else ""
+        advice = (
+            "ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ ਹੈ, ਇਸ ਲਈ ਵੱਖਰਾ ਪਾਣੀ ਨਾ ਲਾਓ।"
+            if _rain_expected(a)
+            else "IMD ਦੀ ਸਲਾਹ: ਅੱਜ ਸ਼ਾਮ ਖੇਤ ਨੂੰ ਹਲਕਾ ਪਾਣੀ ਲਾਓ।"
+        )
+        head = f"ਕੋਰੇ ਦੀ ਚੇਤਾਵਨੀ: ਅੱਜ ਰਾਤ ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਕੋਰਾ ਪੈਣ ਦਾ ਖ਼ਤਰਾ {level} ਹੈ।"
+        temp = f" ਤਾਪਮਾਨ {hour_pa(a.coldest_time)} ਦੇ ਆਸ-ਪਾਸ ਲਗਭਗ {deg_text(a.tmin_median)} ਤੱਕ ਜਾ ਸਕਦਾ ਹੈ।"
+        crop_line = f" ਤੁਹਾਡੀ {crop.name_pa or crop.name_hi} ਦੀ ਫ਼ਸਲ ਹੁਣ {crop.stage_pa or crop.stage_hi} ਦੀ ਹਾਲਤ ਵਿੱਚ ਹੈ।"
+        agree = f" {a.n_models} ਵਿੱਚੋਂ {a.agreeing} ਮੌਸਮ ਮਾਡਲ ਕੋਰੇ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰ ਰਹੇ ਹਨ।"
+        past = f" ਪਿਛਲੀਆਂ {record[1]} ਚੇਤਾਵਨੀਆਂ ਵਿੱਚੋਂ {record[0]} ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੇ ਇਲਾਕੇ ਦੇ ਕਿਸਾਨਾਂ ਨੇ ਕੋਰਾ ਵੇਖਿਆ।" if record else ""
+        foot = " ਇਹ IMD ਦੀ ਸਰਕਾਰੀ ਚੇਤਾਵਨੀ ਨਹੀਂ ਹੈ। ਰੋਕਣ ਲਈ /stop ਭੇਜੋ।"
+        text = head + temp + sky + crop_line + agree + " " + advice + past + foot
+        return Message("pa", text, frost_alert(a, crop, "hi", record).speech)
     if lang == "en":
         level = "high" if a.level is Level.HIGH else "moderate"
         sky = " The sky will be clear and the wind calm." if a.clear_calm else ""
@@ -110,6 +132,12 @@ def not_sure(lang: str = "hi") -> Message:
             "रात आठ बजे फिर देखें। यह IMD की आधिकारिक चेतावनी नहीं है।"
         )
         return Message("hi", text, speech)
+    if lang == "pa":
+        text = (
+            "ਪਾਲਾ: ਅੱਜ ਰਾਤ ਦਾ ਅਨੁਮਾਨ ਸਾਫ਼ ਨਹੀਂ, ਮੌਸਮ ਮਾਡਲ ਵੱਖ-ਵੱਖ ਗੱਲ ਕਹਿ ਰਹੇ ਹਨ। "
+            "ਰਾਤ 8 ਵਜੇ /status ਭੇਜ ਕੇ ਫਿਰ ਵੇਖੋ। ਇਹ IMD ਦੀ ਸਰਕਾਰੀ ਚੇਤਾਵਨੀ ਨਹੀਂ ਹੈ।"
+        )
+        return Message("pa", text, not_sure("hi").speech)
     if lang == "en":
         text = (
             "Paala: tonight's forecast is unclear; the weather models disagree. "

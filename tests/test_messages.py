@@ -55,3 +55,15 @@ def test_not_sure_messages():
 def test_unknown_language():
     with pytest.raises(ValueError):
         not_sure("fr")
+
+
+def test_punjabi_alert_is_gurmukhi_text_with_hindi_speech():
+    a = assessment(1.0, 1.5, 2.0)
+    m = frost_alert(a, MUSTARD, "pa", (2, 4))
+    assert m.lang == "pa"
+    assert "ਕੋਰੇ ਦੀ ਚੇਤਾਵਨੀ" in m.text and "ਸਰ੍ਹੋਂ" in m.text and "ਸਵੇਰੇ 6 ਵਜੇ" in m.text
+    assert "ਹਲਕਾ ਪਾਣੀ" in m.text and "ਸਰਕਾਰੀ ਚੇਤਾਵਨੀ ਨਹੀਂ" in m.text and "4 ਚੇਤਾਵਨੀਆਂ ਵਿੱਚੋਂ 2" in m.text
+    assert m.speech == frost_alert(a, MUSTARD, "hi", (2, 4)).speech  # Polly has no Punjabi voice
+    rain = frost_alert(assessment(1.0, 1.5, 2.0, rain=0.5), MUSTARD, "pa")
+    assert "ਪਾਣੀ ਨਾ ਲਾਓ" in rain.text
+    assert not_sure("pa").speech == not_sure("hi").speech and "ਪਾਲਾ:" in not_sure("pa").text

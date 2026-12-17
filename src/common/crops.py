@@ -18,21 +18,33 @@ class Crop:
     sensitive_after_sowing: tuple[int, int] | None  # inclusive month offsets from sowing; None = always sensitive
     stage_en: str
     stage_hi: str
+    name_pa: str = ""  # Gurmukhi, for Punjab farmers; voice stays Hindi (no Punjabi Polly voice)
+    stage_pa: str = ""
 
 
 CROPS: dict[str, Crop] = {
     c.key: c
     for c in (
         # Mustard sown in Oct flowers and fills pods in Dec-Jan.
-        Crop("mustard", "Mustard", "सरसों", 0.0, (2, 3), "flowering / pod fill", "फूल और फली"),
+        Crop("mustard", "Mustard", "सरसों", 0.0, (2, 3), "flowering / pod fill", "फूल और फली", "ਸਰ੍ਹੋਂ", "ਫੁੱਲ ਅਤੇ ਫਲੀ"),
         # Potato canopy is exposed from emergence (about a month after planting) until harvest.
-        Crop("potato", "Potato", "आलू", 0.0, (1, 3), "leaf canopy", "पत्तियाँ"),
+        Crop("potato", "Potato", "आलू", 0.0, (1, 3), "leaf canopy", "पत्तियाँ", "ਆਲੂ", "ਪੱਤੇ"),
         # Gram (chickpea) sown in Oct flowers in Jan-Feb.
-        Crop("gram", "Gram (chickpea)", "चना", 0.0, (3, 4), "flowering", "फूल"),
+        Crop("gram", "Gram (chickpea)", "चना", 0.0, (3, 4), "flowering", "फूल", "ਛੋਲੇ", "ਫੁੱਲ"),
         # Wheat at tillering (Dec-Jan for Nov sowing) is fairly tolerant.
-        Crop("wheat", "Wheat", "गेहूँ", -2.0, (1, 2), "tillering", "कल्ले"),
+        Crop("wheat", "Wheat", "गेहूँ", -2.0, (1, 2), "tillering", "कल्ले", "ਕਣਕ", "ਬੂਝਾ ਮਾਰਨ"),
         # Tomato, peas and other vegetables are sensitive at every stage.
-        Crop("vegetables", "Vegetables (tomato, peas)", "सब्ज़ियाँ (टमाटर, मटर)", 1.0, None, "all stages", "हर अवस्था"),
+        Crop(
+            "vegetables",
+            "Vegetables (tomato, peas)",
+            "सब्ज़ियाँ (टमाटर, मटर)",
+            1.0,
+            None,
+            "all stages",
+            "हर अवस्था",
+            "ਸਬਜ਼ੀਆਂ (ਟਮਾਟਰ, ਮਟਰ)",
+            "ਹਰ ਪੜਾਅ",
+        ),
     )
 }
 

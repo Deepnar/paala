@@ -56,3 +56,11 @@ def test_why_command_waits_for_the_forecast_then_explains():
     fetch_score(["29.25_75.75"], PNIGHT, store, LATER, get_json=fake_get_json({(29.25, 75.75): -1.0}))
     reply = texts(handle(Incoming(CHAT, text="/why"), store, LATER))[0]
     assert "How tonight was scored" in reply and "Result: 3 of 3 models show frost, so high risk." in reply
+
+
+def test_why_in_punjabi():
+    m = features(1.0, 3.0, 6.0)
+    a = assess(m, crit_c=MUSTARD.crit_c)
+    text = why_text(a, m, MUSTARD, "pa")
+    assert "ਸਰ੍ਹੋਂ" in text and "ECMWF (ਯੂਰਪ)" in text and "ਸਵੇਰੇ 6 ਵਜੇ" in text
+    assert "ਨਤੀਜਾ: 3 ਵਿੱਚੋਂ 2 ਮਾਡਲ ਕੋਰਾ ਦਿਖਾਉਂਦੇ ਹਨ" in text

@@ -17,7 +17,7 @@ from common.bot_text import LANG_BUTTONS, LANG_PROMPT, MONTHS, POWER_WINDOWS, cr
 from common.crops import CROPS, get_crop
 from common.farm_risk import assess_farm, current_night
 from common.grid import cell_id
-from common.messages import deg_text
+from common.messages import LANGS, deg_text
 from common.risk import Level
 from common.store import Farm, Feedback, Store, farm_id_for, update
 from common.telegram import Incoming, Outgoing, inline_keyboard, send_message
@@ -120,7 +120,7 @@ def on_callback(farm: Farm, data: str, now: datetime) -> tuple[Farm | None, list
     if expected.get(key) != farm.step:
         return farm, [ask(farm)]  # an old button; ask the current question again
 
-    if key == "lang" and value in ("hi", "en"):
+    if key == "lang" and value in LANGS:
         farm = update(farm, lang=value, step="consent")
     elif key == "consent":
         if value != "yes":
