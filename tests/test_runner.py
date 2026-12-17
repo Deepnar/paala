@@ -102,3 +102,16 @@ def test_model_nights_counts_each_models_contribution():
 def test_tune_split_starts_where_the_previous_runs_archive_does():
     first_start = runner.SPLITS["tune"][0][0]
     assert first_start == date(2024, 1, 19)
+
+
+def test_night_rows_hold_each_models_features_and_the_observation():
+    fc, truth = synthetic()
+    nights = runner.nights_between(START, END)
+    rows = runner.night_rows(LOCATIONS[0], fc, truth, nights)
+    assert len(rows) == len(evaluate(fc, truth, nights, 0.0))
+    first = rows[0]
+    assert first["location"] == LOCATIONS[0].key
+    assert first["observed_tmin"] == truth.for_night(START)
+    assert set(first["models"]) == {"a", "b", "c"}
+    assert {"tmin", "cloud", "wind", "dewgap", "rain_24h", "tmin_time"} <= set(first["models"]["a"])
+    json.dumps(rows)

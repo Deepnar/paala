@@ -10,6 +10,7 @@ Usage (needs internet; run on a laptop, not in Lambda):
     python -m backtest.runner --split tune --out results/tune.json
     python -m backtest.runner --split test --final --out results/test.json
     python -m backtest.runner --split tune --truth-dir data/stations   # station CSVs from scripts/fetch_gsod.py
+    python -m backtest.runner --split tune --out results/tune.json --dump-nights results/tune_nights.json
 """
 
 from __future__ import annotations
@@ -109,6 +110,42 @@ def model_nights(results: Sequence[NightResult]) -> dict[str, int]:
         for m in r.models:
             counts[m] = counts.get(m, 0) + 1
     return counts
+
+
+def night_rows(loc: Location, forecast: CellForecast, truth: Truth, nights: Sequence[date]) -> list[dict]:
+    """Per-night inputs for offline tuning: observed Tmin, last night's Tmin and each model's features.
+
+    Nights without an observation or without any model are left out, as in `evaluate`.
+    """
+    rows: list[dict] = []
+    for d in nights:
+        obs = truth.for_night(d)
+        if obs is None:
+            continue
+        feats = {m: f for m, s in forecast.series.items() if (f := model_features(m, s, d)) is not None}
+        if not feats:
+            continue
+        rows.append(
+            {
+                "location": loc.key,
+                "night": d.isoformat(),
+                "truth_source": truth.source,
+                "observed_tmin": obs,
+                "persistence_tmin": truth.for_night(d - timedelta(days=1)),
+                "models": {
+                    m: {
+                        "tmin": round(f.tmin, 2),
+                        "tmin_time": f.tmin_time.isoformat(timespec="minutes"),
+                        "cloud": round(f.cloud, 1),
+                        "wind": round(f.wind, 2),
+                        "dewgap": None if f.dewgap != f.dewgap else round(f.dewgap, 2),
+                        "rain_24h": None if f.rain_24h is None else round(f.rain_24h, 2),
+                    }
+                    for m, f in sorted(feats.items())
+                },
+            }
+        )
+    return rows
 
 
 def warned(a: Assessment) -> bool:
@@ -291,6 +328,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, default=Path("data/cache"))
     ap.add_argument("--crop", default=DEFAULT_CROP)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--dump-nights", type=Path, help="also write per-night model features here, for tuning")
     args = ap.parse_args(argv)
 
     if args.split == "test" and not args.final:
@@ -303,6 +341,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False))
     print(f"wrote {args.out}: {len(result['locations'])} locations")
+    if args.dump_nights:
+        nights = [d for start, end in SPLITS[args.split] for d in nights_between(start, end)]
+        rows = [
+            row
+            for loc in locs
+            if loc.key in forecasts and loc.key in truths
+            for row in night_rows(loc, forecasts[loc.key], truths[loc.key], nights)
+        ]
+        args.dump_nights.parent.mkdir(parents=True, exist_ok=True)
+        args.dump_nights.write_text(json.dumps({"split": args.split, "nights": rows}, ensure_ascii=False))
+        print(f"wrote {args.dump_nights}: {len(rows)} nights")
     return 0
 
 
