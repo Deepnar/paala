@@ -48,6 +48,19 @@ export type Replay = {
   observed_tmin_c: number;
   truth_source: string;
   outcome: "hit" | "miss" | "false_alarm" | "quiet";
+  role?: "warned_and_frost" | "coldest";
+  title?: string;
+  per_model?: ReplayModel[];
+  alert_text?: { hi: string; en: string } | null;
+};
+
+export type ReplayModel = {
+  model: string;
+  tmin_c: number;
+  cloud_pct: number;
+  wind_ms: number;
+  ground_c: number;
+  frost: boolean;
 };
 
 export type Results = {
@@ -70,6 +83,7 @@ export type Results = {
   pooled: Record<EventKind, Record<Method, MethodSummary>>;
   locations: Record<string, LocationResult>;
   replay: Replay | null;
+  replays?: Replay[];
 };
 
 export type RiskLevel = "none" | "medium" | "high";

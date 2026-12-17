@@ -30,6 +30,7 @@ export function Backtest({ results, event, setEvent }: Props) {
   const { meta } = results;
   const rows = results.pooled[event];
   const locs = Object.values(results.locations);
+  const replays = results.replays ?? (results.replay ? [results.replay] : []);
   const onReanalysis = locs.filter((l) => l.truth_source.startsWith("reanalysis")).map((l) => l.name);
 
   return (
@@ -75,10 +76,16 @@ export function Backtest({ results, event, setEvent }: Props) {
         <p className="muted small">Forecast used: {meta.forecast_vintage}.</p>
       </section>
 
-      {results.replay && (
+      {replays.length > 0 && (
         <section aria-labelledby="replay-section" className="block">
-          <h2 id="replay-section">The coldest night, replayed</h2>
-          <ReplayCard replay={results.replay} crit={meta.crit_c} crop={meta.crop} />
+          <h2 id="replay-section">Past nights, replayed</h2>
+          <p className="muted">
+            Run through the same code with only the forecast known by that evening. One night Paala got right and the
+            coldest night of the period, whether Paala caught it or not.
+          </p>
+          {replays.map((r) => (
+            <ReplayCard key={`${r.role}-${r.night}`} replay={r} crit={meta.crit_c} crop={meta.crop} />
+          ))}
         </section>
       )}
 

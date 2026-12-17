@@ -19,8 +19,8 @@ import argparse
 import hashlib
 import json
 import sys
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -30,8 +30,18 @@ from backtest.metrics import Night
 from backtest.truth import MIN_STATION_COVERAGE, Truth, load_station_csv
 from common import config, openmeteo
 from common.crops import get_crop
+from common.messages import frost_alert
 from common.openmeteo import CellForecast, GetJson, Point
-from common.risk import Assessment, HourlySeries, Level, assess, model_features
+from common.risk import (
+    DEFAULT_RULES,
+    Assessment,
+    HourlySeries,
+    Level,
+    ModelFeatures,
+    assess,
+    ground_estimate,
+    model_features,
+)
 
 FROST_RISK_TMIN_C = 2.0  # observed screen minimum at or below this = "frost-risk night" (stated definition)
 FROST_TMIN_C = 0.0  # reported separately
@@ -75,6 +85,7 @@ class NightResult:
     any_model_tmin: float
     persistence_tmin: float | None
     models: tuple[str, ...] = ()
+    features: Mapping[str, ModelFeatures] = field(default_factory=dict)
 
 
 def nights_between(start: date, end: date) -> list[date]:
@@ -99,6 +110,7 @@ def evaluate(forecast: CellForecast, truth: Truth, nights: Sequence[date], crit_
                 any_model_tmin=min(f.tmin for f in feats.values()),
                 persistence_tmin=truth.for_night(d - timedelta(days=1)),
                 models=tuple(sorted(feats)),
+                features=feats,
             )
         )
     return out
@@ -170,13 +182,40 @@ def method_nights(results: Sequence[NightResult], event_tmin: float) -> dict[str
     return {"paala": paala, "baseline_tmin4": baseline, "persistence": persistence}
 
 
-def replay_card(loc: Location, r: NightResult, truth: Truth) -> dict:
-    """The coldest observed night, as the dashboard and video show it. Always labelled a historical replay."""
+REPLAY_ROLES = {
+    "warned_and_frost": "A night Paala warned about, and frost came",
+    "coldest": "The coldest night of the period",
+}
+
+
+def replay_card(loc: Location, r: NightResult, truth: Truth, crop_key: str = "mustard", role: str = "coldest") -> dict:
+    """One past night as the dashboard and video show it, always labelled a historical replay.
+
+    It carries each model's numbers (the same breakdown /why gives) and, when Paala would have warned, the exact
+    Hindi and English alert it would have sent, built by the live message code.
+    """
     a = r.assessment
     did_warn = warned(a)
     observed = r.observed_tmin <= FROST_RISK_TMIN_C
+    per_model = [
+        {
+            "model": m,
+            "tmin_c": round(DEFAULT_RULES.tmin(f), 1),
+            "cloud_pct": round(f.cloud),
+            "wind_ms": round(f.wind, 1),
+            "ground_c": round(ground_estimate(f), 1),
+            "frost": ground_estimate(f) <= a.crit_c,
+        }
+        for m, f in sorted(r.features.items())
+    ]
+    alert = None
+    if did_warn and a.tmin_median is not None and a.coldest_time is not None:
+        crop = get_crop(crop_key)
+        alert = {lang: frost_alert(a, crop, lang).text for lang in ("hi", "en")}
     return {
         "label": "historical replay",
+        "role": role,
+        "title": REPLAY_ROLES[role],
         "location": loc.name,
         "night": r.night_date.isoformat(),
         "forecast_vintage": "forecast made at least 24 h before each hour (Open-Meteo Previous Runs, day 1)",
@@ -191,7 +230,24 @@ def replay_card(loc: Location, r: NightResult, truth: Truth) -> dict:
         "observed_tmin_c": round(r.observed_tmin, 1),
         "truth_source": truth.source,
         "outcome": "hit" if did_warn and observed else "miss" if observed else "false_alarm" if did_warn else "quiet",
+        "per_model": per_model,
+        "alert_text": alert,
     }
+
+
+def pick_replays(scored: Sequence[tuple[Location, NightResult, Truth]], crop_key: str) -> list[dict]:
+    """Two honest examples: the coldest hit (if Paala caught any) and the coldest night overall, hit or not."""
+    if not scored:
+        return []
+    out = []
+    hits = [x for x in scored if warned(x[1].assessment) and x[1].observed_tmin <= FROST_RISK_TMIN_C]
+    best = min(hits, key=lambda x: x[1].observed_tmin) if hits else None
+    if best:
+        out.append(replay_card(best[0], best[1], best[2], crop_key, "warned_and_frost"))
+    coldest = min(scored, key=lambda x: x[1].observed_tmin)
+    if best is None or coldest[1] is not best[1]:
+        out.append(replay_card(coldest[0], coldest[1], coldest[2], crop_key, "coldest"))
+    return out
 
 
 def run(
@@ -206,7 +262,7 @@ def run(
     nights = [d for start, end in SPLITS[split] for d in nights_between(start, end)]
     per_loc: dict[str, dict] = {}
     pooled: dict[str, dict[str, list[Night]]] = {"frost_risk": {}, "frost": {}}
-    coldest: tuple[float, Location, NightResult] | None = None
+    scored: list[tuple[Location, NightResult, Truth]] = []
 
     for loc in locations:
         if loc.key not in forecasts or loc.key not in truths:
@@ -227,10 +283,9 @@ def run(
                 pooled[label].setdefault(m, []).extend(ns)
         entry["calendar"] = metrics.calendar_strip(method_nights(results, FROST_RISK_TMIN_C)["paala"])
         per_loc[loc.key] = entry
-        r = min(results, key=lambda x: x.observed_tmin)
-        if coldest is None or r.observed_tmin < coldest[0]:
-            coldest = (r.observed_tmin, loc, r)
+        scored.extend((loc, r, truths[loc.key]) for r in results)
 
+    replays = pick_replays(scored, crop_key)
     pooled_summary = {
         label: {m: metrics.summarise(ns, n_boot=n_boot) for m, ns in by_m.items()} for label, by_m in pooled.items()
     }
@@ -259,7 +314,8 @@ def run(
         },
         "pooled": pooled_summary,
         "locations": per_loc,
-        "replay": replay_card(coldest[1], coldest[2], truths[coldest[1].key]) if coldest else None,
+        "replay": replays[0] if replays else None,
+        "replays": replays,
     }
 
 

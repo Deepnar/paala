@@ -37,33 +37,33 @@
   "frost_risk": {
    "paala": {
     "counts": {
-     "hits": 29,
-     "misses": 6,
-     "false_alarms": 18,
-     "correct_negatives": 127
+     "hits": 33,
+     "misses": 2,
+     "false_alarms": 32,
+     "correct_negatives": 113
     },
     "events": 35,
-    "warnings": 47,
+    "warnings": 65,
     "nights": 180,
     "pod": {
-     "value": 0.8285714285714286,
+     "value": 0.9428571428571428,
      "ci95": [
-      0.6764705882352942,
-      0.9565217391304348
+      0.8529411764705882,
+      1.0
      ]
     },
     "far": {
-     "value": 0.3829787234042553,
+     "value": 0.49230769230769234,
      "ci95": [
-      0.20408163265306123,
-      0.5490196078431373
+      0.37681159420289856,
+      0.6
      ]
     },
     "csi": {
-     "value": 0.5471698113207547,
+     "value": 0.4925373134328358,
      "ci95": [
-      0.3709677419354839,
-      0.72
+      0.37333333333333335,
+      0.6142857142857143
      ]
     }
    },
@@ -137,11 +137,11 @@
     "counts": {
      "hits": 14,
      "misses": 0,
-     "false_alarms": 33,
-     "correct_negatives": 133
+     "false_alarms": 51,
+     "correct_negatives": 115
     },
     "events": 14,
-    "warnings": 47,
+    "warnings": 65,
     "nights": 180,
     "pod": {
      "value": 1.0,
@@ -151,17 +151,17 @@
      ]
     },
     "far": {
-     "value": 0.7021276595744681,
+     "value": 0.7846153846153846,
      "ci95": [
-      0.575,
-      0.8181818181818182
+      0.6818181818181818,
+      0.875
      ]
     },
     "csi": {
-     "value": 0.2978723404255319,
+     "value": 0.2153846153846154,
      "ci95": [
-      0.17647058823529413,
-      0.4222222222222222
+      0.12307692307692308,
+      0.3157894736842105
      ]
     }
    },
@@ -236,36 +236,41 @@
    "name": "Sample town A",
    "truth_source": "reanalysis:ERA5",
    "nights_scored": 90,
+   "model_nights": {
+    "ecmwf_ifs025": 90,
+    "gfs_seamless": 90,
+    "icon_seamless": 90
+   },
    "frost_risk": {
     "paala": {
      "counts": {
-      "hits": 9,
-      "misses": 3,
-      "false_alarms": 9,
-      "correct_negatives": 69
+      "hits": 11,
+      "misses": 1,
+      "false_alarms": 16,
+      "correct_negatives": 62
      },
      "events": 12,
-     "warnings": 18,
+     "warnings": 27,
      "nights": 90,
      "pod": {
-      "value": 0.75,
+      "value": 0.9166666666666666,
       "ci95": [
-       0.4166666666666667,
+       0.625,
        1.0
       ]
      },
      "far": {
-      "value": 0.5,
+      "value": 0.5925925925925926,
       "ci95": [
-       0.21739130434782608,
-       0.8333333333333334
+       0.3902439024390244,
+       0.8181818181818182
       ]
      },
      "csi": {
-      "value": 0.42857142857142855,
+      "value": 0.39285714285714285,
       "ci95": [
-       0.13333333333333333,
-       0.7142857142857143
+       0.16,
+       0.5952380952380952
       ]
      }
     },
@@ -339,11 +344,11 @@
      "counts": {
       "hits": 3,
       "misses": 0,
-      "false_alarms": 15,
-      "correct_negatives": 72
+      "false_alarms": 24,
+      "correct_negatives": 63
      },
      "events": 3,
-     "warnings": 18,
+     "warnings": 27,
      "nights": 90,
      "pod": {
       "value": 1.0,
@@ -353,17 +358,17 @@
       ]
      },
      "far": {
-      "value": 0.8333333333333334,
+      "value": 0.8888888888888888,
       "ci95": [
-       0.7,
+       0.7931034482758621,
        1.0
       ]
      },
      "csi": {
-      "value": 0.16666666666666666,
+      "value": 0.1111111111111111,
       "ci95": [
        0.0,
-       0.3
+       0.20588235294117646
       ]
      }
     },
@@ -567,7 +572,7 @@
     },
     {
      "date": "2026-01-03",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-01-04",
@@ -627,7 +632,7 @@
     },
     {
      "date": "2026-01-18",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-01-19",
@@ -635,7 +640,7 @@
     },
     {
      "date": "2026-01-20",
-     "outcome": "miss"
+     "outcome": "hit"
     },
     {
      "date": "2026-01-21",
@@ -687,7 +692,7 @@
     },
     {
      "date": "2026-02-02",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-03",
@@ -727,11 +732,11 @@
     },
     {
      "date": "2026-02-12",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-13",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-14",
@@ -743,7 +748,7 @@
     },
     {
      "date": "2026-02-16",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-17",
@@ -755,7 +760,7 @@
     },
     {
      "date": "2026-02-19",
-     "outcome": "miss"
+     "outcome": "hit"
     },
     {
      "date": "2026-02-20",
@@ -771,7 +776,7 @@
     },
     {
      "date": "2026-02-23",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-24",
@@ -799,36 +804,41 @@
    "name": "Sample town B",
    "truth_source": "reanalysis:ERA5",
    "nights_scored": 90,
+   "model_nights": {
+    "ecmwf_ifs025": 90,
+    "gfs_seamless": 90,
+    "icon_seamless": 90
+   },
    "frost_risk": {
     "paala": {
      "counts": {
-      "hits": 20,
-      "misses": 3,
-      "false_alarms": 9,
-      "correct_negatives": 58
+      "hits": 22,
+      "misses": 1,
+      "false_alarms": 16,
+      "correct_negatives": 51
      },
      "events": 23,
-     "warnings": 29,
+     "warnings": 38,
      "nights": 90,
      "pod": {
-      "value": 0.8695652173913043,
+      "value": 0.9565217391304348,
       "ci95": [
-       0.7368421052631579,
+       0.8571428571428571,
        1.0
       ]
      },
      "far": {
-      "value": 0.3103448275862069,
+      "value": 0.42105263157894735,
       "ci95": [
-       0.14814814814814814,
-       0.4444444444444444
+       0.26666666666666666,
+       0.5757575757575758
       ]
      },
      "csi": {
-      "value": 0.625,
+      "value": 0.5641025641025641,
       "ci95": [
-       0.48,
-       0.7727272727272727
+       0.4,
+       0.7222222222222222
       ]
      }
     },
@@ -902,11 +912,11 @@
      "counts": {
       "hits": 11,
       "misses": 0,
-      "false_alarms": 18,
-      "correct_negatives": 61
+      "false_alarms": 27,
+      "correct_negatives": 52
      },
      "events": 11,
-     "warnings": 29,
+     "warnings": 38,
      "nights": 90,
      "pod": {
       "value": 1.0,
@@ -916,17 +926,17 @@
       ]
      },
      "far": {
-      "value": 0.6206896551724138,
+      "value": 0.7105263157894737,
       "ci95": [
-       0.46153846153846156,
-       0.78125
+       0.5882352941176471,
+       0.8387096774193549
       ]
      },
      "csi": {
-      "value": 0.3793103448275862,
+      "value": 0.2894736842105263,
       "ci95": [
-       0.21875,
-       0.5357142857142857
+       0.16129032258064516,
+       0.4090909090909091
       ]
      }
     },
@@ -1042,7 +1052,7 @@
     },
     {
      "date": "2025-12-12",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2025-12-13",
@@ -1062,7 +1072,7 @@
     },
     {
      "date": "2025-12-17",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2025-12-18",
@@ -1098,7 +1108,7 @@
     },
     {
      "date": "2025-12-26",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2025-12-27",
@@ -1122,7 +1132,7 @@
     },
     {
      "date": "2026-01-01",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-01-02",
@@ -1166,7 +1176,7 @@
     },
     {
      "date": "2026-01-12",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-01-13",
@@ -1274,7 +1284,7 @@
     },
     {
      "date": "2026-02-08",
-     "outcome": "miss"
+     "outcome": "hit"
     },
     {
      "date": "2026-02-09",
@@ -1310,7 +1320,7 @@
     },
     {
      "date": "2026-02-17",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-18",
@@ -1326,7 +1336,7 @@
     },
     {
      "date": "2026-02-21",
-     "outcome": "correct_negative"
+     "outcome": "false_alarm"
     },
     {
      "date": "2026-02-22",
@@ -1350,7 +1360,7 @@
     },
     {
      "date": "2026-02-27",
-     "outcome": "miss"
+     "outcome": "hit"
     },
     {
      "date": "2026-02-28",
@@ -1361,6 +1371,8 @@
  },
  "replay": {
   "label": "historical replay",
+  "role": "warned_and_frost",
+  "title": "A night Paala warned about, and frost came",
   "location": "Sample town A",
   "night": "2026-01-02",
   "forecast_vintage": "forecast made at least 24 h before each hour (Open-Meteo Previous Runs, day 1)",
@@ -1368,12 +1380,93 @@
   "not_sure": false,
   "models_agreeing": 3,
   "models": 3,
-  "forecast_tmin_median_c": -2.4,
-  "ground_estimate_median_c": -5.4,
-  "clear_calm": true,
+  "forecast_tmin_median_c": -4.2,
+  "ground_estimate_median_c": -6.2,
+  "clear_calm": false,
   "coldest_hour": "2026-01-03T06:00:00",
   "observed_tmin_c": -4.7,
   "truth_source": "reanalysis:ERA5",
-  "outcome": "hit"
- }
+  "outcome": "hit",
+  "per_model": [
+   {
+    "model": "ecmwf_ifs025",
+    "tmin_c": -3.2,
+    "cloud_pct": 20,
+    "wind_ms": 1.6,
+    "ground_c": -5.2,
+    "frost": true
+   },
+   {
+    "model": "gfs_seamless",
+    "tmin_c": -4.8,
+    "cloud_pct": 20,
+    "wind_ms": 1.9,
+    "ground_c": -6.8,
+    "frost": true
+   },
+   {
+    "model": "icon_seamless",
+    "tmin_c": -4.2,
+    "cloud_pct": 20,
+    "wind_ms": 1.9,
+    "ground_c": -6.2,
+    "frost": true
+   }
+  ],
+  "alert_text": {
+   "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
+   "en": "Frost warning: the risk of frost in your area tonight is high. The temperature may fall to about -4°C around 6 AM. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
+  }
+ },
+ "replays": [
+  {
+   "label": "historical replay",
+   "role": "warned_and_frost",
+   "title": "A night Paala warned about, and frost came",
+   "location": "Sample town A",
+   "night": "2026-01-02",
+   "forecast_vintage": "forecast made at least 24 h before each hour (Open-Meteo Previous Runs, day 1)",
+   "level": "HIGH",
+   "not_sure": false,
+   "models_agreeing": 3,
+   "models": 3,
+   "forecast_tmin_median_c": -4.2,
+   "ground_estimate_median_c": -6.2,
+   "clear_calm": false,
+   "coldest_hour": "2026-01-03T06:00:00",
+   "observed_tmin_c": -4.7,
+   "truth_source": "reanalysis:ERA5",
+   "outcome": "hit",
+   "per_model": [
+    {
+     "model": "ecmwf_ifs025",
+     "tmin_c": -3.2,
+     "cloud_pct": 20,
+     "wind_ms": 1.6,
+     "ground_c": -5.2,
+     "frost": true
+    },
+    {
+     "model": "gfs_seamless",
+     "tmin_c": -4.8,
+     "cloud_pct": 20,
+     "wind_ms": 1.9,
+     "ground_c": -6.8,
+     "frost": true
+    },
+    {
+     "model": "icon_seamless",
+     "tmin_c": -4.2,
+     "cloud_pct": 20,
+     "wind_ms": 1.9,
+     "ground_c": -6.2,
+     "frost": true
+    }
+   ],
+   "alert_text": {
+    "hi": "पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा ज़्यादा है। तापमान सुबह 6 बजे के आसपास लगभग -4°C तक जा सकता है। आपकी सरसों की फसल अभी फूल और फली की अवस्था में है। 3 में से 3 मौसम मॉडल पाले की ओर इशारा कर रहे हैं। IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ। रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें। यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।",
+    "en": "Frost warning: the risk of frost in your area tonight is high. The temperature may fall to about -4°C around 6 AM. Your mustard is at the flowering / pod fill stage. 3 of 3 weather models point to frost. IMD advice: give the field light irrigation this evening. It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm. This is not an official IMD warning. Send /stop to stop."
+   }
+  }
+ ]
 }

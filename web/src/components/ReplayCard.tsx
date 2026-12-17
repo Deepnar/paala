@@ -1,5 +1,42 @@
 import { deg, OUTCOME_LABEL } from "../format";
-import type { Replay } from "../types";
+import type { Replay, ReplayModel } from "../types";
+
+const MODEL_LABEL: Record<string, string> = {
+  ecmwf_ifs025: "ECMWF (Europe)",
+  gfs_seamless: "GFS (USA)",
+  icon_seamless: "ICON (Germany)",
+};
+
+// The /why breakdown for the replayed night: one row per model, the same numbers the rule used.
+function ModelTable({ rows, crit }: { rows: ReplayModel[]; crit: number }) {
+  return (
+    <table className="scores models">
+      <caption>Each forecast model, as Paala scored it (frost at the crop means {deg(crit)} or lower)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Model</th>
+          <th scope="col">Air low, bias taken off</th>
+          <th scope="col">Cloud</th>
+          <th scope="col">Wind</th>
+          <th scope="col">Estimated at the crop</th>
+          <th scope="col">Frost?</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((m) => (
+          <tr key={m.model}>
+            <th scope="row">{MODEL_LABEL[m.model] ?? m.model}</th>
+            <td>{deg(m.tmin_c)}</td>
+            <td>{m.cloud_pct}%</td>
+            <td>{m.wind_ms.toFixed(1)} m/s</td>
+            <td>{deg(m.ground_c)}</td>
+            <td>{m.frost ? "Yes" : "No"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 const LEVEL_TEXT = { NONE: "No warning", MEDIUM: "Frost risk: MEDIUM", HIGH: "Frost risk: HIGH" };
 
@@ -53,6 +90,7 @@ function TempScale({ points, crit, crop }: { points: Point[]; crit: number; crop
 }
 
 export function ReplayCard({ replay, crit, crop }: { replay: Replay; crit: number; crop: string }) {
+  const titleId = `replay-title-${replay.role ?? "coldest"}`;
   const coldest = replay.coldest_hour ? replay.coldest_hour.slice(11, 16) : null;
   const level = replay.not_sure ? "Not sure tonight" : LEVEL_TEXT[replay.level];
   const levelClass = replay.not_sure ? "unsure" : replay.level.toLowerCase();
@@ -64,10 +102,11 @@ export function ReplayCard({ replay, crit, crop }: { replay: Replay; crit: numbe
   points.push({ label: "Observed low", value: replay.observed_tmin_c, kind: "observed" });
 
   return (
-    <article className="replay" aria-labelledby="replay-title">
+    <article className="replay" aria-labelledby={titleId}>
       <header className="replay-head">
         <p className="badge">{replay.label}</p>
-        <h3 id="replay-title">
+        <h3 id={titleId}>
+          {replay.title ? `${replay.title}: ` : ""}
           {replay.location}, night of {replay.night}
         </h3>
       </header>
@@ -115,6 +154,14 @@ export function ReplayCard({ replay, crit, crop }: { replay: Replay; crit: numbe
           </dd>
         </div>
       </dl>
+      {replay.per_model && replay.per_model.length > 0 && <ModelTable rows={replay.per_model} crit={crit} />}
+      {replay.alert_text && (
+        <div className="alert-text">
+          <p className="muted small">The message Paala would have sent that evening</p>
+          <blockquote lang="hi">{replay.alert_text.hi}</blockquote>
+          <blockquote lang="en">{replay.alert_text.en}</blockquote>
+        </div>
+      )}
       <p className="muted small">Forecast used: {replay.forecast_vintage}.</p>
     </article>
   );

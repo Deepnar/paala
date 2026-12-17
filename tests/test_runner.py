@@ -60,9 +60,23 @@ def test_run_produces_json_ready_report_with_replay():
     json.dumps(out)
     assert out["meta"]["truth_kinds"] == ["reanalysis"]
     assert out["pooled"]["frost_risk"]["paala"]["events"] > 0
-    replay = out["replay"]
-    assert replay["label"] == "historical replay"
-    assert replay["night"] == "2026-01-05" and replay["outcome"] == "miss"
+    hit, coldest = out["replays"]
+    assert out["replay"] == hit
+    assert hit["label"] == coldest["label"] == "historical replay"
+    assert hit["role"] == "warned_and_frost" and hit["outcome"] == "hit"
+    assert "पाला चेतावनी" in hit["alert_text"]["hi"] and "Frost warning" in hit["alert_text"]["en"]
+    assert [m["model"] for m in hit["per_model"]] == ["a", "b", "c"]
+    assert sum(m["frost"] for m in hit["per_model"]) == hit["models_agreeing"]
+    assert coldest["role"] == "coldest" and coldest["night"] == "2026-01-05" and coldest["outcome"] == "miss"
+    assert coldest["alert_text"] is None
+
+
+def test_replays_show_one_card_when_the_coldest_night_was_a_hit():
+    fc, truth = synthetic()
+    truth = Truth(truth.source, {d: v for d, v in truth.tmin.items() if d != date(2026, 1, 6)})
+    loc = LOCATIONS[0]
+    out = run("test", [loc], {loc.key: truth}, {loc.key: fc}, n_boot=50)
+    assert [r["role"] for r in out["replays"]] == ["warned_and_frost"]
 
 
 def test_locations_without_data_are_skipped():
