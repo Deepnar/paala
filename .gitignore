@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# AWS SAM
+.aws-sam/
+samconfig.local.toml
+
+# Secrets and local env
+.env
+.env.*
+*.pem
+
+# Backtest outputs and caches
+data/cache/
+results/*.json
+!results/.gitkeep
+
+# Node (web/)
+node_modules/
+web/dist/
+
+# Editors
+.vscode/
+.idea/
+.DS_Store
