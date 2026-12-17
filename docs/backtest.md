@@ -56,6 +56,9 @@ caught 1 of 10 in 2024-25.
 
 On the held-out winter, the plain baseline did better than Paala. This result stays on the scorecard as it is.
 
+By town: both of Paala's misses were in Sri Ganganagar, and 14 of its 34 false alarms were in Amritsar (the baseline
+had 8 there). Gwalior had no warnings from either method.
+
 ## Why the two splits disagree
 
 The rules were not changed after the test season was scored. Looking back at the tune nights, two things explain
