@@ -9,7 +9,7 @@ thresholds are frozen; the runner refuses to run it without `--final`.
 Usage (needs internet; run on a laptop, not in Lambda):
     python -m backtest.runner --split tune --out results/tune.json
     python -m backtest.runner --split test --final --out results/test.json
-    python -m backtest.runner --split tune --truth-dir data/stations   # station CSVs named <location key>.csv
+    python -m backtest.runner --split tune --truth-dir data/stations   # station CSVs from scripts/fetch_gsod.py
 """
 
 from __future__ import annotations
@@ -57,9 +57,10 @@ LOCATIONS: tuple[Location, ...] = (
     Location("bharatpur", "Bharatpur", 27.22, 77.49),
 )
 
-# Winters inside the Previous Runs archive (from Jan 2024 for most models). (verify per model)
+# Winters inside the Previous Runs archive. Checked 17 Dec 2026: the day-1 columns start on 19 Jan 2024 at 17:00 IST
+# for GFS and ICON, and ECMWF IFS 0.25° has none in Jan 2024 (present by Dec 2024). Results list nights per model.
 SPLITS: dict[str, tuple[tuple[date, date], ...]] = {
-    "tune": ((date(2024, 1, 1), date(2024, 2, 28)), (date(2024, 12, 1), date(2025, 2, 28))),
+    "tune": ((date(2024, 1, 19), date(2024, 2, 28)), (date(2024, 12, 1), date(2025, 2, 28))),
     "test": ((date(2025, 12, 1), date(2026, 2, 28)),),
 }
 
@@ -71,6 +72,7 @@ class NightResult:
     assessment: Assessment
     any_model_tmin: float
     persistence_tmin: float | None
+    models: tuple[str, ...] = ()
 
 
 def nights_between(start: date, end: date) -> list[date]:
@@ -94,9 +96,19 @@ def evaluate(forecast: CellForecast, truth: Truth, nights: Sequence[date], crit_
                 assessment=assess(feats, crit_c=crit_c),
                 any_model_tmin=min(f.tmin for f in feats.values()),
                 persistence_tmin=truth.for_night(d - timedelta(days=1)),
+                models=tuple(sorted(feats)),
             )
         )
     return out
+
+
+def model_nights(results: Sequence[NightResult]) -> dict[str, int]:
+    """How many scored nights each model contributed to, so gaps in the forecast archive stay visible."""
+    counts = {m: 0 for m in config.MODELS}
+    for r in results:
+        for m in r.models:
+            counts[m] = counts.get(m, 0) + 1
+    return counts
 
 
 def warned(a: Assessment) -> bool:
@@ -164,7 +176,12 @@ def run(
         results = evaluate(forecasts[loc.key], truths[loc.key], nights, crit)
         if not results:
             continue
-        entry: dict = {"name": loc.name, "truth_source": truths[loc.key].source, "nights_scored": len(results)}
+        entry: dict = {
+            "name": loc.name,
+            "truth_source": truths[loc.key].source,
+            "nights_scored": len(results),
+            "model_nights": model_nights(results),
+        }
         for label, threshold in (("frost_risk", FROST_RISK_TMIN_C), ("frost", FROST_TMIN_C)):
             by_method = method_nights(results, threshold)
             entry[label] = {m: metrics.summarise(ns, n_boot=n_boot) for m, ns in by_method.items()}

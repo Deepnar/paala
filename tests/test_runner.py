@@ -87,3 +87,18 @@ def test_cache_wraps_fetcher(tmp_path):
     c = runner.cached(get, tmp_path)
     assert c("http://x") == c("http://x") == {"u": "http://x"}
     assert calls == ["http://x"]
+
+
+def test_model_nights_counts_each_models_contribution():
+    fc, truth = synthetic()
+    del fc.series["c"]  # a model missing from the archive
+    results = evaluate(fc, truth, runner.nights_between(START, END), 0.0)
+    counts = runner.model_nights(results)
+    assert counts["a"] == counts["b"] == len(results)
+    assert counts.get("c", 0) == 0
+    assert set(runner.config.MODELS) <= set(counts)  # configured models always listed, even at zero
+
+
+def test_tune_split_starts_where_the_previous_runs_archive_does():
+    first_start = runner.SPLITS["tune"][0][0]
+    assert first_start == date(2024, 1, 19)
