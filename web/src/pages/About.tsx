@@ -1,23 +1,25 @@
+import RULES from "../rules.json";
+
 const STEPS = [
   {
     title: "Three forecasts",
-    text: "Each evening Paala takes the latest run of three forecast models (ECMWF, GFS, ICON) for your field.",
+    text: "Each evening Paala takes the latest run of three forecast models (ECMWF, GFS, ICON) for your area.",
   },
   {
     title: "The coldest hours",
-    text: "It looks at the six coldest hours of the night, and whether the sky is clear and the wind calm.",
+    text: `It looks at the ${RULES.cold_hours} coldest hours of the night, and whether the sky is clear and the wind calm (under ${RULES.clear_wind_ms} m/s).`,
   },
   {
     title: "Down to the crop",
-    text: "On clear, calm nights the crop gets up to 3 °C colder than the air the forecast describes, so Paala lowers its estimate.",
+    text: `First it takes off each model's usual warm bias. On clear, calm nights the crop can get about ${RULES.offset_clear_c} °C colder than the air the forecast describes, so Paala lowers its estimate by that much, and by half as much on partly clear nights.`,
   },
   {
     title: "Agree or say so",
-    text: "If most models put your crop below its damage point, it sends a HIGH warning. If one does, MEDIUM. If the models disagree wildly or the data is old, it says it is not sure.",
+    text: `If most models put your crop below its damage point, it sends a HIGH warning. If one does, MEDIUM. If the models disagree by more than ${RULES.not_sure_spread_c} °C or the forecast is over ${RULES.max_run_age_h} hours old, it says it is not sure.`,
   },
   {
     title: "Few messages",
-    text: "At most one message a night and three a week, so the warnings stay worth reading.",
+    text: `At most ${RULES.max_alerts_per_night} message a night and ${RULES.max_alerts_per_week} a week (a HIGH night can go over the weekly limit), so the warnings stay worth reading.`,
   },
 ];
 
@@ -58,12 +60,12 @@ export function About({ attribution }: { attribution: string }) {
           <h2 id="related">Related work</h2>
           <ul>
             <li>IMD and the Gramin Krishi Mausam Sewa, with its Meghdoot app, publish district-level agro-advisories.</li>
-            <li>helada-app sends frost alerts to farmers in the Andes.</li>
+            <li>helada-app sends frost alerts to maize farmers in Mexico.</li>
             <li>FasalAlert and other commercial apps send crop weather alerts in India.</li>
           </ul>
           <p>
-            Paala's difference is a per-field night forecast, a voice message in Hindi, and a public, honest score of
-            every past warning.
+            Paala's difference is a frost call for each night and each area (a forecast cell about 25 km wide), a
+            voice message in Hindi, and a public, honest score of every past warning.
           </p>
         </section>
       </div>

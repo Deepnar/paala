@@ -1,15 +1,16 @@
-import { ci, pct } from "../format";
-import type { MethodSummary } from "../types";
+import { EVENT_NOUN, ci, pct } from "../format";
+import type { EventKind, MethodSummary } from "../types";
 
 // Paala's three headline scores, each with the counts it is computed from.
-export function StatTiles({ s }: { s: MethodSummary }) {
+export function StatTiles({ s, event }: { s: MethodSummary; event: EventKind }) {
   const c = s.counts;
+  const noun = EVENT_NOUN[event];
   const tiles = [
     {
-      label: "Frost nights caught",
+      label: `${noun[0].toUpperCase()}${noun.slice(1)} caught`,
       value: pct(s.pod.value),
       range: ci(s.pod.ci95),
-      detail: `${c.hits} of ${s.events} frost nights had a warning`,
+      detail: `${c.hits} of ${s.events} ${noun} had a warning`,
       hint: "Higher is better",
     },
     {

@@ -45,7 +45,9 @@ export function Tonight() {
       <section aria-labelledby="tonight-title" className="block">
         <div className="block-head">
           <div>
-            <h2 id="tonight-title">Tonight, {nightLabel(data.meta.night)}</h2>
+            <h2 id="tonight-title">
+              {data.meta.sample ? "Sample night (made-up data)" : `Tonight, ${nightLabel(data.meta.night)}`}
+            </h2>
             <p className="muted">
               Frost risk for {data.meta.crop} in each forecast cell (about 25 km). Paala warns about an area, never an
               exact field.
@@ -103,7 +105,10 @@ export function Tonight() {
         </section>
       )}
       <p className="muted small">
-        Forecast: the 00 UTC run of {data.meta.night}, ready by about 10:30 IST. {data.meta.attribution}.
+        {data.meta.sample
+          ? "Made-up numbers for showing the map. The live page uses the 00 UTC run of the same day, ready by about 10:30 IST."
+          : `Forecast: the 00 UTC run of ${data.meta.night}, ready by about 10:30 IST.`}{" "}
+        {data.meta.attribution}.
       </p>
     </>
   );

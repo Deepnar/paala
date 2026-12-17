@@ -31,6 +31,8 @@ export function Backtest({ results, event, setEvent }: Props) {
   const rows = results.pooled[event];
   const locs = Object.values(results.locations);
   const replays = results.replays ?? (results.replay ? [results.replay] : []);
+  const period = meta.seasons.map(([a, b]) => `${a} to ${b}`).join(" and ");
+  const heldOut = meta.split === "test";
   const onReanalysis = locs.filter((l) => l.truth_source.startsWith("reanalysis")).map((l) => l.name);
 
   return (
@@ -40,6 +42,9 @@ export function Backtest({ results, event, setEvent }: Props) {
           <div>
             <h2 id="scores-title">Did the warnings come true?</h2>
             <p className="muted">
+              {heldOut
+                ? `Held-out winter, ${period}: scored once, with the rules frozen beforehand. `
+                : `Tuning winters, ${period}. `}
               Every night scored against what was later observed. {rows.paala.events} events in {rows.paala.nights}{" "}
               nights.
             </p>
@@ -61,10 +66,10 @@ export function Backtest({ results, event, setEvent }: Props) {
           </fieldset>
         </div>
 
-        <StatTiles s={rows.paala} />
+        <StatTiles s={rows.paala} event={event} />
 
         <h3 className="sub">Against two simple baselines</h3>
-        <CompareBars rows={rows} />
+        <CompareBars rows={rows} event={event} />
         <p className="muted small">Bars show the score; the thin line over each bar is its 95% range from resampling whole weeks.</p>
 
         <details className="table-view">

@@ -1,22 +1,25 @@
-import { METHOD_LABEL, pct } from "../format";
-import type { Method, MethodSummary } from "../types";
+import { EVENT_NOUN, METHOD_LABEL, pct } from "../format";
+import type { EventKind, Method, MethodSummary } from "../types";
 
 const METHODS: Method[] = ["paala", "baseline_tmin4", "persistence"];
 const METRICS = [
-  { key: "pod", title: "Frost nights caught", hint: "higher is better" },
+  { key: "pod", title: "caught", hint: "higher is better" },
   { key: "far", title: "False alarms", hint: "lower is better" },
   { key: "csi", title: "Overall score (CSI)", hint: "higher is better" },
 ] as const;
 
 // One small panel per score. Paala is the accent bar, the two baselines are grey for context.
 // Every value is printed beside its bar; the whisker is the 95% week-block range.
-export function CompareBars({ rows }: { rows: Record<Method, MethodSummary> }) {
+export function CompareBars({ rows, event }: { rows: Record<Method, MethodSummary>; event: EventKind }) {
+  const noun = EVENT_NOUN[event];
   return (
     <div className="compare">
       {METRICS.map((m) => (
         <figure key={m.key} className="panel">
           <figcaption>
-            <span className="panel-title">{m.title}</span> <span className="muted small">{m.hint}</span>
+            <span className="panel-title">
+              {m.key === "pod" ? `${noun[0].toUpperCase()}${noun.slice(1)} caught` : m.title}
+            </span> <span className="muted small">{m.hint}</span>
           </figcaption>
           <ul className="bars">
             {METHODS.map((meth) => {
