@@ -1,0 +1,1379 @@
+{
+ "meta": {
+  "split": "test",
+  "seasons": [
+   [
+    "2025-12-01",
+    "2026-02-28"
+   ]
+  ],
+  "crop": "mustard",
+  "crit_c": 0.0,
+  "event_definitions": {
+   "frost_risk": "observed screen Tmin <= 2.0 °C",
+   "frost": "observed screen Tmin <= 0.0 °C"
+  },
+  "methods": {
+   "paala": "Paala rule: MEDIUM or HIGH and not 'not sure'",
+   "baseline_tmin4": "any model Tmin <= 4.0 °C",
+   "persistence": "last night's observed Tmin <= 2.0 °C"
+  },
+  "forecast_vintage": "Open-Meteo Previous Runs *_previous_day1 (>= 24 h before each hour)",
+  "truth_kinds": [
+   "reanalysis"
+  ],
+  "reanalysis_note": "Where truth is ERA5 reanalysis, scores show agreement with reanalysis, not skill.",
+  "models": [
+   "ecmwf_ifs025",
+   "gfs_seamless",
+   "icon_seamless"
+  ],
+  "generated_at": "sample",
+  "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+  "sample": true,
+  "note": "Synthetic data for building the dashboard. Not real results."
+ },
+ "pooled": {
+  "frost_risk": {
+   "paala": {
+    "counts": {
+     "hits": 29,
+     "misses": 6,
+     "false_alarms": 18,
+     "correct_negatives": 127
+    },
+    "events": 35,
+    "warnings": 47,
+    "nights": 180,
+    "pod": {
+     "value": 0.8285714285714286,
+     "ci95": [
+      0.6764705882352942,
+      0.9565217391304348
+     ]
+    },
+    "far": {
+     "value": 0.3829787234042553,
+     "ci95": [
+      0.20408163265306123,
+      0.5490196078431373
+     ]
+    },
+    "csi": {
+     "value": 0.5471698113207547,
+     "ci95": [
+      0.3709677419354839,
+      0.72
+     ]
+    }
+   },
+   "baseline_tmin4": {
+    "counts": {
+     "hits": 33,
+     "misses": 2,
+     "false_alarms": 32,
+     "correct_negatives": 113
+    },
+    "events": 35,
+    "warnings": 65,
+    "nights": 180,
+    "pod": {
+     "value": 0.9428571428571428,
+     "ci95": [
+      0.8529411764705882,
+      1.0
+     ]
+    },
+    "far": {
+     "value": 0.49230769230769234,
+     "ci95": [
+      0.37681159420289856,
+      0.6
+     ]
+    },
+    "csi": {
+     "value": 0.4925373134328358,
+     "ci95": [
+      0.37333333333333335,
+      0.6142857142857143
+     ]
+    }
+   },
+   "persistence": {
+    "counts": {
+     "hits": 11,
+     "misses": 24,
+     "false_alarms": 23,
+     "correct_negatives": 120
+    },
+    "events": 35,
+    "warnings": 34,
+    "nights": 178,
+    "pod": {
+     "value": 0.3142857142857143,
+     "ci95": [
+      0.17857142857142858,
+      0.41935483870967744
+     ]
+    },
+    "far": {
+     "value": 0.6764705882352942,
+     "ci95": [
+      0.6,
+      0.7857142857142857
+     ]
+    },
+    "csi": {
+     "value": 0.1896551724137931,
+     "ci95": [
+      0.10638297872340426,
+      0.25396825396825395
+     ]
+    }
+   }
+  },
+  "frost": {
+   "paala": {
+    "counts": {
+     "hits": 14,
+     "misses": 0,
+     "false_alarms": 33,
+     "correct_negatives": 133
+    },
+    "events": 14,
+    "warnings": 47,
+    "nights": 180,
+    "pod": {
+     "value": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "far": {
+     "value": 0.7021276595744681,
+     "ci95": [
+      0.575,
+      0.8181818181818182
+     ]
+    },
+    "csi": {
+     "value": 0.2978723404255319,
+     "ci95": [
+      0.17647058823529413,
+      0.4222222222222222
+     ]
+    }
+   },
+   "baseline_tmin4": {
+    "counts": {
+     "hits": 14,
+     "misses": 0,
+     "false_alarms": 51,
+     "correct_negatives": 115
+    },
+    "events": 14,
+    "warnings": 65,
+    "nights": 180,
+    "pod": {
+     "value": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "far": {
+     "value": 0.7846153846153846,
+     "ci95": [
+      0.6818181818181818,
+      0.875
+     ]
+    },
+    "csi": {
+     "value": 0.2153846153846154,
+     "ci95": [
+      0.12307692307692308,
+      0.3157894736842105
+     ]
+    }
+   },
+   "persistence": {
+    "counts": {
+     "hits": 7,
+     "misses": 7,
+     "false_alarms": 27,
+     "correct_negatives": 137
+    },
+    "events": 14,
+    "warnings": 34,
+    "nights": 178,
+    "pod": {
+     "value": 0.5,
+     "ci95": [
+      0.25,
+      0.75
+     ]
+    },
+    "far": {
+     "value": 0.7941176470588235,
+     "ci95": [
+      0.7142857142857143,
+      0.9090909090909091
+     ]
+    },
+    "csi": {
+     "value": 0.17073170731707318,
+     "ci95": [
+      0.07142857142857142,
+      0.25
+     ]
+    }
+   }
+  }
+ },
+ "locations": {
+  "sample_a": {
+   "name": "Sample town A",
+   "truth_source": "reanalysis:ERA5",
+   "nights_scored": 90,
+   "frost_risk": {
+    "paala": {
+     "counts": {
+      "hits": 9,
+      "misses": 3,
+      "false_alarms": 9,
+      "correct_negatives": 69
+     },
+     "events": 12,
+     "warnings": 18,
+     "nights": 90,
+     "pod": {
+      "value": 0.75,
+      "ci95": [
+       0.4166666666666667,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.5,
+      "ci95": [
+       0.21739130434782608,
+       0.8333333333333334
+      ]
+     },
+     "csi": {
+      "value": 0.42857142857142855,
+      "ci95": [
+       0.13333333333333333,
+       0.7142857142857143
+      ]
+     }
+    },
+    "baseline_tmin4": {
+     "counts": {
+      "hits": 11,
+      "misses": 1,
+      "false_alarms": 16,
+      "correct_negatives": 62
+     },
+     "events": 12,
+     "warnings": 27,
+     "nights": 90,
+     "pod": {
+      "value": 0.9166666666666666,
+      "ci95": [
+       0.625,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.5925925925925926,
+      "ci95": [
+       0.3902439024390244,
+       0.8181818181818182
+      ]
+     },
+     "csi": {
+      "value": 0.39285714285714285,
+      "ci95": [
+       0.16,
+       0.5952380952380952
+      ]
+     }
+    },
+    "persistence": {
+     "counts": {
+      "hits": 2,
+      "misses": 10,
+      "false_alarms": 10,
+      "correct_negatives": 67
+     },
+     "events": 12,
+     "warnings": 12,
+     "nights": 89,
+     "pod": {
+      "value": 0.16666666666666666,
+      "ci95": [
+       0.0,
+       0.25
+      ]
+     },
+     "far": {
+      "value": 0.8333333333333334,
+      "ci95": [
+       0.6842105263157895,
+       1.0
+      ]
+     },
+     "csi": {
+      "value": 0.09090909090909091,
+      "ci95": [
+       0.0,
+       0.16666666666666666
+      ]
+     }
+    }
+   },
+   "frost": {
+    "paala": {
+     "counts": {
+      "hits": 3,
+      "misses": 0,
+      "false_alarms": 15,
+      "correct_negatives": 72
+     },
+     "events": 3,
+     "warnings": 18,
+     "nights": 90,
+     "pod": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.8333333333333334,
+      "ci95": [
+       0.7,
+       1.0
+      ]
+     },
+     "csi": {
+      "value": 0.16666666666666666,
+      "ci95": [
+       0.0,
+       0.3
+      ]
+     }
+    },
+    "baseline_tmin4": {
+     "counts": {
+      "hits": 3,
+      "misses": 0,
+      "false_alarms": 24,
+      "correct_negatives": 63
+     },
+     "events": 3,
+     "warnings": 27,
+     "nights": 90,
+     "pod": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.8888888888888888,
+      "ci95": [
+       0.7931034482758621,
+       1.0
+      ]
+     },
+     "csi": {
+      "value": 0.1111111111111111,
+      "ci95": [
+       0.0,
+       0.20588235294117646
+      ]
+     }
+    },
+    "persistence": {
+     "counts": {
+      "hits": 1,
+      "misses": 2,
+      "false_alarms": 11,
+      "correct_negatives": 75
+     },
+     "events": 3,
+     "warnings": 12,
+     "nights": 89,
+     "pod": {
+      "value": 0.3333333333333333,
+      "ci95": [
+       0.0,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.9166666666666666,
+      "ci95": [
+       0.7857142857142857,
+       1.0
+      ]
+     },
+     "csi": {
+      "value": 0.07142857142857142,
+      "ci95": [
+       0.0,
+       0.2
+      ]
+     }
+    }
+   },
+   "calendar": [
+    {
+     "date": "2025-12-01",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-02",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-03",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-04",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-06",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-07",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-08",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-09",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-10",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-11",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-13",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-14",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-15",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2025-12-16",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-18",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-19",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-20",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-21",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-22",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2025-12-23",
+     "outcome": "miss"
+    },
+    {
+     "date": "2025-12-24",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-25",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-26",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-27",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-28",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-29",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-30",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-31",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-01",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-02",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-03",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-04",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-06",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-07",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-08",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-09",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-10",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-11",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-13",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-14",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-15",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-16",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-18",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-19",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-20",
+     "outcome": "miss"
+    },
+    {
+     "date": "2026-01-21",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-22",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-23",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-24",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-25",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-26",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-27",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-28",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-29",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-30",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-31",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-01",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-02-02",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-03",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-04",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-02-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-06",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-07",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-08",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-09",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-10",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-11",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-13",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-14",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-02-15",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-16",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-18",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-19",
+     "outcome": "miss"
+    },
+    {
+     "date": "2026-02-20",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-21",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-22",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-23",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-24",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-25",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-26",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-27",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-28",
+     "outcome": "correct_negative"
+    }
+   ]
+  },
+  "sample_b": {
+   "name": "Sample town B",
+   "truth_source": "reanalysis:ERA5",
+   "nights_scored": 90,
+   "frost_risk": {
+    "paala": {
+     "counts": {
+      "hits": 20,
+      "misses": 3,
+      "false_alarms": 9,
+      "correct_negatives": 58
+     },
+     "events": 23,
+     "warnings": 29,
+     "nights": 90,
+     "pod": {
+      "value": 0.8695652173913043,
+      "ci95": [
+       0.7368421052631579,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.3103448275862069,
+      "ci95": [
+       0.14814814814814814,
+       0.4444444444444444
+      ]
+     },
+     "csi": {
+      "value": 0.625,
+      "ci95": [
+       0.48,
+       0.7727272727272727
+      ]
+     }
+    },
+    "baseline_tmin4": {
+     "counts": {
+      "hits": 22,
+      "misses": 1,
+      "false_alarms": 16,
+      "correct_negatives": 51
+     },
+     "events": 23,
+     "warnings": 38,
+     "nights": 90,
+     "pod": {
+      "value": 0.9565217391304348,
+      "ci95": [
+       0.8571428571428571,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.42105263157894735,
+      "ci95": [
+       0.26666666666666666,
+       0.5757575757575758
+      ]
+     },
+     "csi": {
+      "value": 0.5641025641025641,
+      "ci95": [
+       0.4,
+       0.7222222222222222
+      ]
+     }
+    },
+    "persistence": {
+     "counts": {
+      "hits": 9,
+      "misses": 14,
+      "false_alarms": 13,
+      "correct_negatives": 53
+     },
+     "events": 23,
+     "warnings": 22,
+     "nights": 89,
+     "pod": {
+      "value": 0.391304347826087,
+      "ci95": [
+       0.20833333333333334,
+       0.5625
+      ]
+     },
+     "far": {
+      "value": 0.5909090909090909,
+      "ci95": [
+       0.47368421052631576,
+       0.75
+      ]
+     },
+     "csi": {
+      "value": 0.25,
+      "ci95": [
+       0.12903225806451613,
+       0.36
+      ]
+     }
+    }
+   },
+   "frost": {
+    "paala": {
+     "counts": {
+      "hits": 11,
+      "misses": 0,
+      "false_alarms": 18,
+      "correct_negatives": 61
+     },
+     "events": 11,
+     "warnings": 29,
+     "nights": 90,
+     "pod": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.6206896551724138,
+      "ci95": [
+       0.46153846153846156,
+       0.78125
+      ]
+     },
+     "csi": {
+      "value": 0.3793103448275862,
+      "ci95": [
+       0.21875,
+       0.5357142857142857
+      ]
+     }
+    },
+    "baseline_tmin4": {
+     "counts": {
+      "hits": 11,
+      "misses": 0,
+      "false_alarms": 27,
+      "correct_negatives": 52
+     },
+     "events": 11,
+     "warnings": 38,
+     "nights": 90,
+     "pod": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "far": {
+      "value": 0.7105263157894737,
+      "ci95": [
+       0.5882352941176471,
+       0.8387096774193549
+      ]
+     },
+     "csi": {
+      "value": 0.2894736842105263,
+      "ci95": [
+       0.16129032258064516,
+       0.4090909090909091
+      ]
+     }
+    },
+    "persistence": {
+     "counts": {
+      "hits": 6,
+      "misses": 5,
+      "false_alarms": 16,
+      "correct_negatives": 62
+     },
+     "events": 11,
+     "warnings": 22,
+     "nights": 89,
+     "pod": {
+      "value": 0.5454545454545454,
+      "ci95": [
+       0.2857142857142857,
+       0.8571428571428571
+      ]
+     },
+     "far": {
+      "value": 0.7272727272727273,
+      "ci95": [
+       0.625,
+       0.85
+      ]
+     },
+     "csi": {
+      "value": 0.2222222222222222,
+      "ci95": [
+       0.1111111111111111,
+       0.32142857142857145
+      ]
+     }
+    }
+   },
+   "calendar": [
+    {
+     "date": "2025-12-01",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-02",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-03",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-04",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-06",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-07",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-08",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-09",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-10",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-11",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2025-12-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-13",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-14",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-15",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-16",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-18",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2025-12-19",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-20",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-21",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-22",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-23",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-24",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-25",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-26",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-27",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2025-12-28",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-29",
+     "outcome": "hit"
+    },
+    {
+     "date": "2025-12-30",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2025-12-31",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-01",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-02",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-03",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-04",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-06",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-07",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-08",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-09",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-10",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-11",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-13",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-14",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-15",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-16",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-18",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-19",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-20",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-21",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-22",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-23",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-24",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-25",
+     "outcome": "miss"
+    },
+    {
+     "date": "2026-01-26",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-27",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-01-28",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-01-29",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-30",
+     "outcome": "false_alarm"
+    },
+    {
+     "date": "2026-01-31",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-01",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-02",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-03",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-04",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-05",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-06",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-07",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-08",
+     "outcome": "miss"
+    },
+    {
+     "date": "2026-02-09",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-10",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-11",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-12",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-13",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-14",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-15",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-16",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-17",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-18",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-19",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-20",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-21",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-22",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-23",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-24",
+     "outcome": "hit"
+    },
+    {
+     "date": "2026-02-25",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-26",
+     "outcome": "correct_negative"
+    },
+    {
+     "date": "2026-02-27",
+     "outcome": "miss"
+    },
+    {
+     "date": "2026-02-28",
+     "outcome": "hit"
+    }
+   ]
+  }
+ },
+ "replay": {
+  "label": "historical replay",
+  "location": "Sample town A",
+  "night": "2026-01-02",
+  "forecast_vintage": "forecast made at least 24 h before each hour (Open-Meteo Previous Runs, day 1)",
+  "level": "HIGH",
+  "not_sure": false,
+  "models_agreeing": 3,
+  "models": 3,
+  "forecast_tmin_median_c": -2.4,
+  "ground_estimate_median_c": -5.4,
+  "clear_calm": true,
+  "coldest_hour": "2026-01-03T06:00:00",
+  "observed_tmin_c": -4.7,
+  "truth_source": "reanalysis:ERA5",
+  "outcome": "hit"
+ }
+}
