@@ -60,6 +60,17 @@ def _rain_expected(a: Assessment) -> bool:
     return a.rain_24h is not None and a.rain_24h >= config.RAIN_SKIP_IRRIGATION_MM
 
 
+def _cold_night(a: Assessment) -> bool:
+    return a.tmin_median is not None and a.tmin_median <= config.COLD_NIGHT_TMIN_C
+
+
+COLD_LINE = {
+    "hi": " रात बहुत ठंडी रहेगी: पशुओं को ढके हुए बाड़े में रखें और घर के बुज़ुर्गों और बच्चों को गर्म रखें।",
+    "pa": " ਰਾਤ ਬਹੁਤ ਠੰਢੀ ਰਹੇਗੀ: ਪਸ਼ੂਆਂ ਨੂੰ ਢੱਕੀ ਥਾਂ ਵਿੱਚ ਰੱਖੋ ਅਤੇ ਘਰ ਦੇ ਬਜ਼ੁਰਗਾਂ ਤੇ ਬੱਚਿਆਂ ਨੂੰ ਨਿੱਘਾ ਰੱਖੋ।",
+    "en": " It will be a very cold night: keep animals in a covered shed and keep elderly people and children warm.",
+}
+
+
 def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, int] | None = None) -> Message:
     """The alert. `record` is (warnings followed by frost, warnings answered) from track_record.area_record."""
     if a.level is Level.NONE or a.tmin_median is None or a.coldest_time is None:
@@ -80,8 +91,9 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         when = hour_hi(a.coldest_time)
         temp_t = f" तापमान {when} के आसपास लगभग {deg_text(a.tmin_median)} तक जा सकता है।"
         temp_s = f" तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है।"
-        text = head + temp_t + sky + crop_line + agree + " " + advice + past + foot
-        speech = head + temp_s + sky + crop_line + " " + advice + past + " यह IMD की आधिकारिक चेतावनी नहीं है।"
+        cold = COLD_LINE["hi"] if _cold_night(a) else ""
+        text = head + temp_t + sky + crop_line + agree + " " + advice + cold + past + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + cold + past + " यह IMD की आधिकारिक चेतावनी नहीं है।"
         return Message("hi", text, speech)
     if lang == "pa":
         level = "ਜ਼ਿਆਦਾ" if a.level is Level.HIGH else "ਦਰਮਿਆਨਾ"
@@ -97,7 +109,8 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         agree = f" {a.n_models} ਵਿੱਚੋਂ {a.agreeing} ਮੌਸਮ ਮਾਡਲ ਕੋਰੇ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰ ਰਹੇ ਹਨ।"
         past = f" ਪਿਛਲੀਆਂ {record[1]} ਚੇਤਾਵਨੀਆਂ ਵਿੱਚੋਂ {record[0]} ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੇ ਇਲਾਕੇ ਦੇ ਕਿਸਾਨਾਂ ਨੇ ਕੋਰਾ ਵੇਖਿਆ।" if record else ""
         foot = " ਇਹ IMD ਦੀ ਸਰਕਾਰੀ ਚੇਤਾਵਨੀ ਨਹੀਂ ਹੈ। ਰੋਕਣ ਲਈ /stop ਭੇਜੋ।"
-        text = head + temp + sky + crop_line + agree + " " + advice + past + foot
+        cold = COLD_LINE["pa"] if _cold_night(a) else ""
+        text = head + temp + sky + crop_line + agree + " " + advice + cold + past + foot
         return Message("pa", text, frost_alert(a, crop, "hi", record).speech)
     if lang == "en":
         level = "high" if a.level is Level.HIGH else "moderate"
@@ -115,8 +128,9 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, 
         agree = f" {a.agreement_text} point to frost."
         past = f" Farmers near you saw frost after {record[0]} of the last {record[1]} warnings." if record else ""
         foot = " This is not an official IMD warning. Send /stop to stop."
-        text = head + temp_t + sky + crop_line + agree + " " + advice + past + foot
-        speech = head + temp_s + sky + crop_line + " " + advice + past + " This is not an official IMD warning."
+        cold = COLD_LINE["en"] if _cold_night(a) else ""
+        text = head + temp_t + sky + crop_line + agree + " " + advice + cold + past + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + cold + past + " This is not an official IMD warning."
         return Message("en", text, speech)
     raise ValueError(f"unsupported language: {lang!r}")
 

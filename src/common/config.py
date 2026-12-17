@@ -57,6 +57,10 @@ MAX_ALERTS_PER_NIGHT = 1
 MAX_ALERTS_PER_WEEK = 3  # rolling 7 nights; a HIGH night overrides this cap
 
 # --- Advice tweaks ---------------------------------------------------------------------------------------------
+# IMD (NHAC FAQ): in the plains an actual minimum of 4 °C or less is cold-wave level, 2 °C or less severe. Paala only
+# says "very cold night" from one forecast; it never claims IMD has declared a cold wave (that needs two stations on
+# two days).
+COLD_NIGHT_TMIN_C = 4.0
 RAIN_SKIP_IRRIGATION_MM = 5.0  # >= this much rain forecast in the next 24 h -> don't advise extra irrigation
 
 # --- Farm offset (learned from morning replies; deferred feature) ----------------------------------------------
