@@ -1,0 +1,73 @@
+// Shape of the backtest results written by src/backtest/runner.py.
+
+export type Counts = {
+  hits: number;
+  misses: number;
+  false_alarms: number;
+  correct_negatives: number;
+};
+
+export type Score = { value: number | null; ci95: [number, number] | null };
+
+export type MethodSummary = {
+  counts: Counts;
+  events: number;
+  warnings: number;
+  nights: number;
+  pod: Score;
+  far: Score;
+  csi: Score;
+};
+
+export type Method = "paala" | "baseline_tmin4" | "persistence";
+export type EventKind = "frost_risk" | "frost";
+export type Outcome = "hit" | "miss" | "false_alarm" | "correct_negative";
+
+export type LocationResult = {
+  name: string;
+  truth_source: string;
+  nights_scored: number;
+  frost_risk: Record<Method, MethodSummary>;
+  frost: Record<Method, MethodSummary>;
+  calendar: { date: string; outcome: Outcome }[];
+};
+
+export type Replay = {
+  label: string;
+  location: string;
+  night: string;
+  forecast_vintage: string;
+  level: "NONE" | "MEDIUM" | "HIGH";
+  not_sure: boolean;
+  models_agreeing: number;
+  models: number;
+  forecast_tmin_median_c: number | null;
+  ground_estimate_median_c: number | null;
+  clear_calm: boolean;
+  coldest_hour: string | null;
+  observed_tmin_c: number;
+  truth_source: string;
+  outcome: "hit" | "miss" | "false_alarm" | "quiet";
+};
+
+export type Results = {
+  meta: {
+    split: string;
+    seasons: [string, string][];
+    crop: string;
+    crit_c: number;
+    event_definitions: Record<EventKind, string>;
+    methods: Record<Method, string>;
+    forecast_vintage: string;
+    truth_kinds: string[];
+    reanalysis_note: string;
+    models: string[];
+    generated_at: string;
+    attribution: string;
+    sample?: boolean;
+    note?: string;
+  };
+  pooled: Record<EventKind, Record<Method, MethodSummary>>;
+  locations: Record<string, LocationResult>;
+  replay: Replay | null;
+};
