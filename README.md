@@ -21,18 +21,45 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 
 | Part | State |
 |---|---|
-| Risk rules (`src/common/risk.py`) | in progress |
-| Forecast client (`src/common/openmeteo.py`) | in progress |
-| Backtest | not started |
+| Risk rules (`src/common/risk.py`) | done, tested |
+| Forecast client (`src/common/openmeteo.py`) | done, tested with fixtures |
+| Alert decision and caps (`src/common/alerts.py`) | done, tested |
+| Hindi and English messages (`src/common/messages.py`) | done, tested; Hindi needs a native reader |
+| Backtest (`src/backtest/`) | code done, tested on synthetic data; real run pending |
 | AWS stack (SAM) | not started |
 | Telegram bot | not started |
 | Dashboard | not started |
+
+## How Paala decides
+
+For each weather model (ECMWF IFS, GFS, ICON) Paala takes tonight's minimum 2 m temperature between 18:00 and 09:00
+and the cloud and wind over the coldest six hours. On a clear, calm night the crop surface runs colder than the
+screen, so the estimate is lowered by up to 3 °C. A model "sees frost" when that estimate reaches the crop's
+threshold. The level is HIGH when at least two of three models agree and the median estimate is a degree below the
+threshold, MEDIUM when at least one agrees. That is model agreement, not a probability. When models disagree by
+more than 4 °C or the forecast run is stale, Paala says it is not sure instead.
+
+An alert goes out only if the crop is in a frost-sensitive stage (from the sowing month), at most once a night and
+three times a week (a HIGH night overrides the weekly cap). Most nights Paala says nothing.
+
+## Forecast vintage
+
+The evening decision uses the 00 UTC run of the same day, which is ready by about 10:30 IST. The backtest uses
+Open-Meteo's Previous Runs data (each hour's value as forecast at least 24 hours earlier), so it never sees a
+forecast that did not exist at 16:30 IST. The Historical Forecast API is not used for scoring, because it is
+stitched from later runs.
 
 ## Development
 
 ```bash
 uv run --extra dev pytest
 uv run --extra dev ruff check .
+
+# score tonight for one place (needs internet)
+PYTHONPATH=src python -m tonight --lat 29.91 --lon 73.88 --crop mustard --sow 10
+
+# backtest on the training seasons; the held-out winter needs --final
+PYTHONPATH=src python -m backtest.runner --split tune --out results/tune.json
 ```
 
 ## Data
