@@ -24,10 +24,11 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 | Risk rules (`src/common/risk.py`) | done, tested |
 | Forecast client (`src/common/openmeteo.py`) | done, tested with fixtures |
 | Alert decision and caps (`src/common/alerts.py`) | done, tested |
-| Hindi and English messages (`src/common/messages.py`) | done, tested; Hindi needs a native reader |
-| Backtest (`src/backtest/`) | tune split run on station data and tuned; held-out test season not yet run |
+| Messages in Hindi, Punjabi (Gurmukhi) and English (`src/common/messages.py`) | done, tested; a Punjabi alert is spoken in Hindi (Polly has no Punjabi voice); Hindi and Punjabi need a native reader |
+| `/why`, area track record line, very-cold-night line | done, tested |
+| Backtest (`src/backtest/`) | tuned on station data; held-out test season scored once (see [docs/backtest.md](docs/backtest.md)) |
 | AWS stack (`template.yaml`, `statemachine/`) | written and linted; DynamoDB store tested on moto; not deployed |
-| Dashboard | track record, tonight's map and how-it-works pages, on sample data until real results land |
+| Dashboard | track record with replayed nights, tonight's map and how-it-works pages; shows sample data until real results are copied in |
 | Bot and nightly run (`src/handlers/`) | sign-up, commands, nightly run, voice and morning follow-up as tested Lambda code; not yet live |
 
 ## How Paala decides
@@ -38,6 +39,10 @@ screen, so the estimate is lowered by up to 4 °C. Each model's typical warm bia
 threshold. The level is HIGH when at least two of three models agree and the median estimate is a degree below the
 threshold, MEDIUM when at least one agrees. That is model agreement, not a probability. When models disagree by
 more than 6 °C or the forecast run is stale, Paala says it is not sure instead.
+
+Each alert also says how often farmers nearby saw frost after recent warnings, once at least three have answered,
+and on nights at or below 2 °C (IMD's severe cold wave level) it adds a line about animals and elderly people.
+`/why` shows each model's numbers for tonight.
 
 An alert goes out only if the crop is in a frost-sensitive stage (from the sowing month), at most once a night and
 three times a week (a HIGH night overrides the weekly cap). Most nights Paala says nothing.
@@ -98,8 +103,23 @@ not opened). Bathinda and Bharatpur have no station record, so they were left ou
 - Clear and calm now means wind under 1.5 m/s (was 2.0); the ground runs 4 °C below the screen on such nights
   (was 3); models may disagree by up to 6 °C before Paala says "not sure" (was 4).
 - On those nights, frost-risk nights caught went from 0 of 10 to 5 of 10, with 27 false alarms out of 32 warnings.
-- Leave one winter out: fitted on Jan to Feb 2024 alone, it caught 1 of 10 in winter 2024-25. Ten events is a very
-  small sample, so the held-out test season is the number that counts.
+- Leave one winter out: fitted on Jan to Feb 2024 alone, it caught 1 of 10 in winter 2024-25. That winter had no
+  frost-risk station nights at all, so this check says little.
+
+## Results
+
+The held-out winter (Dec 2025 to Feb 2026) was scored once, with the rules frozen. NOAA's station files end in
+August 2025, so it is scored against ERA5 reanalysis in all 9 towns.
+
+| Method | Frost-risk nights caught | False alarms |
+|---|---|---|
+| Paala | 2 of 4 | 34 |
+| Any model ≤ 4 °C (baseline) | 4 of 4 | 29 |
+| Last night was cold (persistence) | 0 of 4 | 4 |
+
+The plain baseline did better on that winter. On the tune winters, against real stations, Paala caught 5 of 10 and
+the baseline 1 of 10. [docs/backtest.md](docs/backtest.md) explains the gap (mostly the switch from station to
+reanalysis truth, and only 4 events) and the variants tried afterwards on tune data only. The rules were not changed.
 
 ## Deploying (AWS SAM)
 
