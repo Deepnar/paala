@@ -90,6 +90,18 @@ npm run dev     # loads /results.json, falls back to /sample-results.json with a
 npm run build
 ```
 
+## Tuning (tune split only)
+
+Fitted on 17 Dec from 848 station nights in 7 towns (Jan to Feb 2024 and winter 2024-25; the 2025-26 test season was
+not opened). Bathinda and Bharatpur have no station record, so they were left out of the fit.
+
+- Warm bias subtracted from each model's forecast minimum: ECMWF 0.8 °C, GFS 3.1 °C, ICON 1.4 °C.
+- Clear and calm now means wind under 1.5 m/s (was 2.0); the ground runs 4 °C below the screen on such nights
+  (was 3); models may disagree by up to 6 °C before Paala says "not sure" (was 4).
+- On those nights, frost-risk nights caught went from 0 of 10 to 5 of 10, with 27 false alarms out of 32 warnings.
+- Leave one winter out: fitted on Jan to Feb 2024 alone, it caught 1 of 10 in winter 2024-25. Ten events is a very
+  small sample, so the held-out test season is the number that counts.
+
 ## Data
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).

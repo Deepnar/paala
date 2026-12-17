@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from conftest import NIGHT, make_series
+from conftest import NIGHT, PLANNING_RULES, make_series
 
 from common.alerts import Kind, alerts_in_last_week, decide
 from common.risk import assess, model_features
@@ -8,7 +8,7 @@ from common.risk import assess, model_features
 
 def assessment(*tmins, cloud=10.0, crit=0.0, run_age_h=None):
     f = {f"m{i}": model_features(f"m{i}", make_series(t, cloud=cloud), NIGHT) for i, t in enumerate(tmins)}
-    return assess(f, crit_c=crit, run_age_h=run_age_h)
+    return assess(f, crit_c=crit, run_age_h=run_age_h, rules=PLANNING_RULES)
 
 
 HIGH = assessment(1.0, 1.5, 2.0)

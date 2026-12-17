@@ -3,6 +3,8 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from conftest import PLANNING_RULES
+
 from common import openmeteo
 from common.grid import cell_center, cell_id, snap
 from common.openmeteo import Point
@@ -54,8 +56,8 @@ def test_fixture_runs_through_risk_rules():
     cells = openmeteo.fetch_live([Point(0, 0)], NIGHT, get_json=lambda _: doc)
     cold = {m: model_features(m, s, NIGHT) for m, s in cells[0].series.items()}
     warm = {m: model_features(m, s, NIGHT) for m, s in cells[1].series.items()}
-    assert assess(cold, crit_c=0.0).level is Level.HIGH
-    assert assess(warm, crit_c=0.0).level is Level.NONE
+    assert assess(cold, crit_c=0.0, rules=PLANNING_RULES).level is Level.HIGH
+    assert assess(warm, crit_c=0.0, rules=PLANNING_RULES).level is Level.NONE
 
 
 def test_single_model_columns_have_no_suffix():

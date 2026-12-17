@@ -30,19 +30,20 @@ COLD_HOURS = 6  # cloud and wind are averaged over the coldest hours of the nigh
 
 # --- Radiative cooling (clear sky + calm wind) -----------------------------------------------------------------
 CLEAR_CLOUD_PCT = 30.0  # (tune)
-CLEAR_WIND_MS = 2.0  # (tune)
+CLEAR_WIND_MS = 1.5  # (tuned 17 Dec on the tune split; planning start 2.0)
 PARTLY_CLOUD_PCT = 60.0  # (tune)
 PARTLY_WIND_MS = 3.5  # (tune)
 # On a clear, calm night the ground/crop surface runs colder than the 2 m screen temperature.
-OFFSET_CLEAR_C = 3.0  # (tune)
+OFFSET_CLEAR_C = 4.0  # (tuned 17 Dec on the tune split; planning start 3.0)
 
 # Warm bias of each model's 2 m Tmin over North Indian winter nights, °C, subtracted before anything else. Gridded
 # forecasts run warm on clear, calm nights over the plains. Fitted on the tune split only. (tune)
-MODEL_BIAS_C: dict[str, float] = {}
+# Fitted 17 Dec: median forecast minus station Tmin over 848 station nights of the tune split (7 towns).
+MODEL_BIAS_C: dict[str, float] = {"ecmwf_ifs025": 0.8, "gfs_seamless": 3.1, "icon_seamless": 1.4}
 
 # --- Levels and uncertainty ------------------------------------------------------------------------------------
 HIGH_SEVERITY_MARGIN_C = 1.0  # HIGH needs the median ground estimate at least this far below the crop threshold
-NOT_SURE_SPREAD_C = 4.0  # models disagreeing by more than this on Tmin -> "not sure tonight"
+NOT_SURE_SPREAD_C = 6.0  # models disagreeing by more than this on Tmin -> "not sure tonight" (tuned; was 4.0)
 MAX_RUN_AGE_H = 12.0  # forecast run older than this at decision time -> "not sure tonight"
 MIN_MODELS = 2  # fewer usable models than this -> "not sure tonight"
 

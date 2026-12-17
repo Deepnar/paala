@@ -1,18 +1,15 @@
 from datetime import datetime
+from functools import partial
 
 import pytest
-from conftest import NIGHT, make_series
+from conftest import NIGHT, PLANNING_RULES, make_series
 
-from common import config
-from common.risk import (
-    HourlySeries,
-    Level,
-    assess,
-    ground_estimate,
-    model_features,
-    night_window,
-    radiative_factor,
-)
+from common import risk
+from common.risk import HourlySeries, Level, model_features, night_window
+
+assess = partial(risk.assess, rules=PLANNING_RULES)
+ground_estimate = partial(risk.ground_estimate, rules=PLANNING_RULES)
+radiative_factor = partial(risk.radiative_factor, rules=PLANNING_RULES)
 
 
 def feats(*tmins, cloud=10.0, wind=1.0):
@@ -77,9 +74,9 @@ def test_mismatched_columns_rejected():
 def test_ground_estimate_colder_on_clear_calm_night():
     clear = model_features("m", make_series(2.0), NIGHT)
     cloudy = model_features("m", make_series(2.0, cloud=90), NIGHT)
-    assert ground_estimate(clear) == pytest.approx(2.0 - config.OFFSET_CLEAR_C)
+    assert ground_estimate(clear) == pytest.approx(2.0 - PLANNING_RULES.offset_clear_c)
     assert ground_estimate(cloudy) == pytest.approx(2.0)
-    assert ground_estimate(clear, farm_offset=1.0) == pytest.approx(2.0 - config.OFFSET_CLEAR_C - 1.0)
+    assert ground_estimate(clear, farm_offset=1.0) == pytest.approx(2.0 - PLANNING_RULES.offset_clear_c - 1.0)
 
 
 def test_high_when_all_models_agree_and_severe():

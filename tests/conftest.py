@@ -2,9 +2,22 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from common.risk import HourlySeries
+from common.risk import HourlySeries, Rules
 
 NIGHT = date(2026, 12, 18)
+
+# The rule mechanics are tested against the planning starting values (PAALA_PLAN.md §4), so the tests don't move
+# each time the tuned values in config.py change.
+PLANNING_RULES = Rules(
+    offset_clear_c=3.0,
+    clear_cloud_pct=30.0,
+    clear_wind_ms=2.0,
+    partly_cloud_pct=60.0,
+    partly_wind_ms=3.5,
+    high_margin_c=1.0,
+    not_sure_spread_c=4.0,
+    model_bias_c={},
+)
 
 
 def make_series(
