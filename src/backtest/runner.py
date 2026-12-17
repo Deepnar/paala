@@ -1,0 +1,293 @@
+"""Backtest: run Paala's rules over past winters using only forecasts that existed at 16:30 IST.
+
+Forecasts come from Open-Meteo's Previous Runs API (`*_previous_day1`, made at least 24 h before each hour), so no
+hindsight leaks in. Results are a little pessimistic compared with live use (24-30 h lead vs 20-27 h).
+
+Splits: thresholds are tuned on `tune` only. `test` (winter 2025-26) is held out and should be run once, after the
+thresholds are frozen; the runner refuses to run it without `--final`.
+
+Usage (needs internet; run on a laptop, not in Lambda):
+    python -m backtest.runner --split tune --out results/tune.json
+    python -m backtest.runner --split test --final --out results/test.json
+    python -m backtest.runner --split tune --truth-dir data/stations   # station CSVs named <location key>.csv
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+from backtest import metrics
+from backtest.metrics import Night
+from backtest.truth import Truth, load_station_csv
+from common import config, openmeteo
+from common.crops import get_crop
+from common.openmeteo import CellForecast, GetJson, Point
+from common.risk import Assessment, HourlySeries, Level, assess, model_features
+
+FROST_RISK_TMIN_C = 2.0  # observed screen minimum at or below this = "frost-risk night" (stated definition)
+FROST_TMIN_C = 0.0  # reported separately
+BASELINE_TMIN_C = 4.0  # baseline method: any model's Tmin at or below this
+DEFAULT_CROP = "mustard"
+
+
+@dataclass(frozen=True)
+class Location:
+    key: str
+    name: str
+    lat: float  # approximate town centre
+    lon: float
+
+
+LOCATIONS: tuple[Location, ...] = (
+    Location("sri_ganganagar", "Sri Ganganagar", 29.91, 73.88),
+    Location("churu", "Churu", 28.30, 74.95),
+    Location("bikaner", "Bikaner", 28.02, 73.31),
+    Location("hisar", "Hisar", 29.15, 75.72),
+    Location("bathinda", "Bathinda", 30.21, 74.95),
+    Location("amritsar", "Amritsar", 31.63, 74.87),
+    Location("agra", "Agra", 27.18, 78.01),
+    Location("gwalior", "Gwalior", 26.22, 78.18),
+    Location("bharatpur", "Bharatpur", 27.22, 77.49),
+)
+
+# Winters inside the Previous Runs archive (from Jan 2024 for most models). (verify per model)
+SPLITS: dict[str, tuple[tuple[date, date], ...]] = {
+    "tune": ((date(2024, 1, 1), date(2024, 2, 28)), (date(2024, 12, 1), date(2025, 2, 28))),
+    "test": ((date(2025, 12, 1), date(2026, 2, 28)),),
+}
+
+
+@dataclass(frozen=True)
+class NightResult:
+    night_date: date
+    observed_tmin: float
+    assessment: Assessment
+    any_model_tmin: float
+    persistence_tmin: float | None
+
+
+def nights_between(start: date, end: date) -> list[date]:
+    return [start + timedelta(days=i) for i in range((end - start).days + 1)]
+
+
+def evaluate(forecast: CellForecast, truth: Truth, nights: Sequence[date], crit_c: float) -> list[NightResult]:
+    """Score every night that has both a forecast and an observation."""
+    out: list[NightResult] = []
+    for d in nights:
+        obs = truth.for_night(d)
+        if obs is None:
+            continue
+        feats = {m: f for m, s in forecast.series.items() if (f := model_features(m, s, d)) is not None}
+        if not feats:
+            continue
+        out.append(
+            NightResult(
+                night_date=d,
+                observed_tmin=obs,
+                assessment=assess(feats, crit_c=crit_c),
+                any_model_tmin=min(f.tmin for f in feats.values()),
+                persistence_tmin=truth.for_night(d - timedelta(days=1)),
+            )
+        )
+    return out
+
+
+def warned(a: Assessment) -> bool:
+    """Paala's yes/no for verification: MEDIUM or HIGH, and not "not sure"."""
+    return a.level >= Level.MEDIUM and not a.not_sure
+
+
+def method_nights(results: Sequence[NightResult], event_tmin: float) -> dict[str, list[Night]]:
+    """Yes/no warnings per method against the observed event. "Not sure" counts as no warning."""
+
+    def obs(r: NightResult) -> bool:
+        return r.observed_tmin <= event_tmin
+
+    paala = [Night(r.night_date, warned(r.assessment), obs(r)) for r in results]
+    baseline = [Night(r.night_date, r.any_model_tmin <= BASELINE_TMIN_C, obs(r)) for r in results]
+    persistence = [
+        Night(r.night_date, r.persistence_tmin <= FROST_RISK_TMIN_C, obs(r))
+        for r in results
+        if r.persistence_tmin is not None
+    ]
+    return {"paala": paala, "baseline_tmin4": baseline, "persistence": persistence}
+
+
+def replay_card(loc: Location, r: NightResult, truth: Truth) -> dict:
+    """The coldest observed night, as the dashboard and video show it. Always labelled a historical replay."""
+    a = r.assessment
+    did_warn = warned(a)
+    observed = r.observed_tmin <= FROST_RISK_TMIN_C
+    return {
+        "label": "historical replay",
+        "location": loc.name,
+        "night": r.night_date.isoformat(),
+        "forecast_vintage": "forecast made at least 24 h before each hour (Open-Meteo Previous Runs, day 1)",
+        "level": a.level.name,
+        "not_sure": a.not_sure,
+        "models_agreeing": a.agreeing,
+        "models": a.n_models,
+        "forecast_tmin_median_c": round(a.tmin_median, 1) if a.tmin_median is not None else None,
+        "ground_estimate_median_c": round(a.severity, 1) if a.severity is not None else None,
+        "clear_calm": a.clear_calm,
+        "coldest_hour": a.coldest_time.isoformat() if a.coldest_time else None,
+        "observed_tmin_c": round(r.observed_tmin, 1),
+        "truth_source": truth.source,
+        "outcome": "hit" if did_warn and observed else "miss" if observed else "false_alarm" if did_warn else "quiet",
+    }
+
+
+def run(
+    split: str,
+    locations: Sequence[Location],
+    truths: dict[str, Truth],
+    forecasts: dict[str, CellForecast],
+    crop_key: str = DEFAULT_CROP,
+    n_boot: int = 2000,
+) -> dict:
+    crit = get_crop(crop_key).crit_c
+    nights = [d for start, end in SPLITS[split] for d in nights_between(start, end)]
+    per_loc: dict[str, dict] = {}
+    pooled: dict[str, dict[str, list[Night]]] = {"frost_risk": {}, "frost": {}}
+    coldest: tuple[float, Location, NightResult] | None = None
+
+    for loc in locations:
+        if loc.key not in forecasts or loc.key not in truths:
+            continue
+        results = evaluate(forecasts[loc.key], truths[loc.key], nights, crit)
+        if not results:
+            continue
+        entry: dict = {"name": loc.name, "truth_source": truths[loc.key].source, "nights_scored": len(results)}
+        for label, threshold in (("frost_risk", FROST_RISK_TMIN_C), ("frost", FROST_TMIN_C)):
+            by_method = method_nights(results, threshold)
+            entry[label] = {m: metrics.summarise(ns, n_boot=n_boot) for m, ns in by_method.items()}
+            for m, ns in by_method.items():
+                pooled[label].setdefault(m, []).extend(ns)
+        entry["calendar"] = metrics.calendar_strip(method_nights(results, FROST_RISK_TMIN_C)["paala"])
+        per_loc[loc.key] = entry
+        r = min(results, key=lambda x: x.observed_tmin)
+        if coldest is None or r.observed_tmin < coldest[0]:
+            coldest = (r.observed_tmin, loc, r)
+
+    pooled_summary = {
+        label: {m: metrics.summarise(ns, n_boot=n_boot) for m, ns in by_m.items()} for label, by_m in pooled.items()
+    }
+    sources = {t.source.split(":")[0] for k, t in truths.items() if k in per_loc}
+    return {
+        "meta": {
+            "split": split,
+            "seasons": [[s.isoformat(), e.isoformat()] for s, e in SPLITS[split]],
+            "crop": crop_key,
+            "crit_c": crit,
+            "event_definitions": {
+                "frost_risk": f"observed screen Tmin <= {FROST_RISK_TMIN_C} °C",
+                "frost": f"observed screen Tmin <= {FROST_TMIN_C} °C",
+            },
+            "methods": {
+                "paala": "Paala rule: MEDIUM or HIGH and not 'not sure'",
+                "baseline_tmin4": f"any model Tmin <= {BASELINE_TMIN_C} °C",
+                "persistence": f"last night's observed Tmin <= {FROST_RISK_TMIN_C} °C",
+            },
+            "forecast_vintage": "Open-Meteo Previous Runs *_previous_day1 (>= 24 h before each hour)",
+            "truth_kinds": sorted(sources),
+            "reanalysis_note": "Where truth is ERA5 reanalysis, scores show agreement with reanalysis, not skill.",
+            "models": list(config.MODELS),
+            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "attribution": openmeteo.ATTRIBUTION,
+        },
+        "pooled": pooled_summary,
+        "locations": per_loc,
+        "replay": replay_card(coldest[1], coldest[2], truths[coldest[1].key]) if coldest else None,
+    }
+
+
+# --- I/O (network and files), kept out of the scoring code ----------------------------------------------------
+
+
+def cached(get_json: GetJson, cache_dir: Path) -> GetJson:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def get(url: str) -> object:
+        path = cache_dir / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".json")
+        if path.exists():
+            return json.loads(path.read_text())
+        doc = get_json(url)
+        path.write_text(json.dumps(doc))
+        return doc
+
+    return get
+
+
+def merge_forecasts(parts: Sequence[CellForecast]) -> CellForecast:
+    """Join one location's per-season fetches into one long series per model."""
+    first = parts[0]
+    series: dict[str, HourlySeries] = {}
+    for m in {m for p in parts for m in p.series}:
+        chunks = [p.series[m] for p in parts if m in p.series]
+        precip = None if any(c.precipitation is None for c in chunks) else [x for c in chunks for x in c.precipitation]
+        series[m] = HourlySeries(
+            times=[x for c in chunks for x in c.times],
+            temperature=[x for c in chunks for x in c.temperature],
+            dew_point=[x for c in chunks for x in c.dew_point],
+            cloud_cover=[x for c in chunks for x in c.cloud_cover],
+            wind_speed=[x for c in chunks for x in c.wind_speed],
+            precipitation=precip,
+        )
+    return CellForecast(first.lat, first.lon, first.elevation, None, first.source, series)
+
+
+def fetch_inputs(
+    split: str, locations: Sequence[Location], get_json: GetJson, truth_dir: Path | None
+) -> tuple[dict[str, CellForecast], dict[str, Truth]]:
+    forecasts: dict[str, CellForecast] = {}
+    truths: dict[str, Truth] = {}
+    for loc in locations:
+        p = Point(loc.lat, loc.lon)
+        parts = [
+            openmeteo.fetch_previous_day1([p], s, e + timedelta(days=1), get_json=get_json)[0] for s, e in SPLITS[split]
+        ]
+        forecasts[loc.key] = merge_forecasts(parts)
+        station = truth_dir / f"{loc.key}.csv" if truth_dir else None
+        if station and station.exists():
+            truths[loc.key] = load_station_csv(station)
+        else:
+            tmin: dict[date, float] = {}
+            for s, e in SPLITS[split]:
+                tmin |= openmeteo.fetch_era5_tmin(p, s, e + timedelta(days=1), get_json=get_json)
+            truths[loc.key] = Truth("reanalysis:ERA5", tmin)
+    return forecasts, truths
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--split", choices=sorted(SPLITS), required=True)
+    ap.add_argument("--final", action="store_true", help="required for the held-out test split")
+    ap.add_argument("--locations", nargs="*", help="location keys (default: all)")
+    ap.add_argument("--truth-dir", type=Path, help="folder of station CSVs named <key>.csv")
+    ap.add_argument("--cache", type=Path, default=Path("data/cache"))
+    ap.add_argument("--crop", default=DEFAULT_CROP)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+
+    if args.split == "test" and not args.final:
+        print("Refusing to score the held-out season without --final. Freeze thresholds first.", file=sys.stderr)
+        return 2
+    locs = [loc for loc in LOCATIONS if not args.locations or loc.key in args.locations]
+    get = cached(openmeteo.http_get_json, args.cache)
+    forecasts, truths = fetch_inputs(args.split, locs, get, args.truth_dir)
+    result = run(args.split, locs, truths, forecasts, crop_key=args.crop)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    print(f"wrote {args.out}: {len(result['locations'])} locations")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

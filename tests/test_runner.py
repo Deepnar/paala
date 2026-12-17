@@ -1,0 +1,89 @@
+import json
+from datetime import date, datetime, timedelta
+
+from backtest import runner
+from backtest.runner import LOCATIONS, Location, evaluate, method_nights, run
+from backtest.truth import Truth
+from common.openmeteo import CellForecast
+from common.risk import HourlySeries
+
+START = date(2025, 12, 1)
+END = date(2026, 2, 28)
+
+
+def long_series(night_tmins: dict[date, float], offset: float = 0.0) -> HourlySeries:
+    """Hourly series over the whole test season; each night bottoms out at 06:00 the next morning."""
+    t0 = datetime.combine(START, datetime.min.time())
+    hours = ((END - START).days + 2) * 24
+    times = [t0 + timedelta(hours=h) for h in range(hours)]
+    temps = []
+    for t in times:
+        night = (t - timedelta(hours=18)).date()  # 18:00 D .. 17:00 D+1 belongs to night D
+        base = night_tmins.get(night, 10.0) + offset
+        dawn = datetime.combine(night + timedelta(days=1), datetime.min.time()) + timedelta(hours=6)
+        temps.append(base + abs((t - dawn).total_seconds()) / 3600 * 0.6)
+    n = len(times)
+    return HourlySeries(times, temps, [x - 2 for x in temps], [5.0] * n, [1.0] * n, [0.0] * n)
+
+
+def synthetic():
+    nights = runner.nights_between(START, END)
+    cold = {d: (0.5 if d.day % 9 == 0 else 8.0) for d in nights}
+    fc = CellForecast(
+        29.9,
+        73.9,
+        177.0,
+        None,
+        "previous_day1",
+        {m: long_series(cold, off) for m, off in (("a", 0.0), ("b", 0.4), ("c", 0.8))},
+    )
+    # Truth: forecast cold nights were cold; one surprise frost night was missed by the forecast.
+    obs = {d + timedelta(days=1): (1.0 if cold[d] < 5 else 9.0) for d in nights}
+    obs[date(2026, 1, 5) + timedelta(days=1)] = -1.0
+    return fc, Truth("reanalysis:ERA5", obs)
+
+
+def test_evaluate_and_methods():
+    fc, truth = synthetic()
+    results = evaluate(fc, truth, runner.nights_between(START, END), crit_c=0.0)
+    assert len(results) == (END - START).days + 1
+    by = method_nights(results, runner.FROST_RISK_TMIN_C)
+    paala = {n.outcome for n in by["paala"]}
+    assert "hit" in paala and "miss" in paala
+    assert len(by["persistence"]) == len(results) - 1
+
+
+def test_run_produces_json_ready_report_with_replay():
+    fc, truth = synthetic()
+    loc = LOCATIONS[0]
+    out = run("test", [loc], {loc.key: truth}, {loc.key: fc}, n_boot=100)
+    json.dumps(out)
+    assert out["meta"]["truth_kinds"] == ["reanalysis"]
+    assert out["pooled"]["frost_risk"]["paala"]["events"] > 0
+    replay = out["replay"]
+    assert replay["label"] == "historical replay"
+    assert replay["night"] == "2026-01-05" and replay["outcome"] == "miss"
+
+
+def test_locations_without_data_are_skipped():
+    fc, truth = synthetic()
+    extra = Location("nowhere", "Nowhere", 0, 0)
+    out = run("test", [LOCATIONS[0], extra], {LOCATIONS[0].key: truth}, {LOCATIONS[0].key: fc}, n_boot=50)
+    assert list(out["locations"]) == [LOCATIONS[0].key]
+
+
+def test_held_out_split_needs_final(tmp_path, capsys):
+    assert runner.main(["--split", "test", "--out", str(tmp_path / "x.json")]) == 2
+    assert "--final" in capsys.readouterr().err
+
+
+def test_cache_wraps_fetcher(tmp_path):
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        return {"u": url}
+
+    c = runner.cached(get, tmp_path)
+    assert c("http://x") == c("http://x") == {"u": "http://x"}
+    assert calls == ["http://x"]
