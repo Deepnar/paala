@@ -11,7 +11,7 @@ from datetime import date, datetime
 
 from common.alerts import Decision, Kind, decide
 from common.crops import get_crop, is_sensitive
-from common.farm_risk import assess_farm, run_age_hours
+from common.farm_risk import assess_farm
 from common.messages import frost_alert, not_sure
 from common.store import AlertRecord, Farm, Store
 from common.telegram import Outgoing, send_message
@@ -37,7 +37,7 @@ def notify_farm(farm: Farm, store: Store, night_date: date, now: datetime) -> No
     if cn is None:
         return NotifyResult(farm.farm_id, Decision(None, "no_forecast_stored"), None)
 
-    a = assess_farm(farm, cn, run_age_h=run_age_hours(cn, now))
+    a = assess_farm(farm, cn)
     past = [r for r in store.alerts_for(farm.farm_id) if r.kind == Kind.ALERT.value]
     d = decide(
         a,

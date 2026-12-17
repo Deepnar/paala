@@ -165,14 +165,15 @@ def assess(
     models: Mapping[str, ModelFeatures],
     crit_c: float,
     farm_offset: float = 0.0,
-    run_age_h: float | None = None,
+    run_lag_h: float | None = None,
     rules: Rules = DEFAULT_RULES,
 ) -> Assessment:
     """Score one night for one crop threshold.
 
     HIGH: at least 2/3 of models see frost and the median ground estimate is at least 1 °C below the threshold.
     MEDIUM: at least 1/3 of models see frost. Otherwise NONE.
-    Not sure: too few models, models disagree on Tmin by more than 4 °C, or the run is older than 12 h.
+    Not sure: too few models, models disagree on Tmin by more than `NOT_SURE_SPREAD_C`, or the run is more than
+    `MAX_RUN_LAG_H` hours older than the night's normal 00 UTC run.
     Tmin is used after each model's warm bias is taken off (`Rules.model_bias_c`).
     """
     feats = list(models.values())
@@ -180,7 +181,7 @@ def assess(
     reasons: list[str] = []
     if n < config.MIN_MODELS:
         reasons.append("too_few_models")
-    if run_age_h is not None and run_age_h > config.MAX_RUN_AGE_H:
+    if run_lag_h is not None and run_lag_h > config.MAX_RUN_LAG_H:
         reasons.append("stale_run")
 
     if n == 0:

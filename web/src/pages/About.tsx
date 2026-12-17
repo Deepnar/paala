@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: "Agree or say so",
-    text: `If most models put your crop below its damage point, it sends a HIGH warning. If one does, MEDIUM. If the models disagree by more than ${RULES.not_sure_spread_c} °C or the forecast is over ${RULES.max_run_age_h} hours old, it says it is not sure.`,
+    text: `If most models put your crop below its damage point, it sends a HIGH warning. If one does, MEDIUM. If the models disagree by more than ${RULES.not_sure_spread_c} °C or the only forecast run is more than ${RULES.max_run_lag_h} hours older than that day's usual one, it says it is not sure.`,
   },
   {
     title: "Few messages",

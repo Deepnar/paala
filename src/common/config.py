@@ -49,7 +49,7 @@ MODEL_BIAS_C: dict[str, float] = {"ecmwf_ifs025": 0.8, "gfs_seamless": 3.1, "ico
 # --- Levels and uncertainty ------------------------------------------------------------------------------------
 HIGH_SEVERITY_MARGIN_C = 1.0  # HIGH needs the median ground estimate at least this far below the crop threshold
 NOT_SURE_SPREAD_C = 6.0  # models disagreeing by more than this on Tmin -> "not sure tonight" (tuned; was 4.0)
-MAX_RUN_AGE_H = 12.0  # forecast run older than this at decision time -> "not sure tonight"
+MAX_RUN_LAG_H = 12.0  # run more than this many hours older than the night's 00 UTC run -> "not sure tonight"
 MIN_MODELS = 2  # fewer usable models than this -> "not sure tonight"
 
 # --- Alert caps -

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from common import config
@@ -26,14 +26,20 @@ def current_night(now: datetime) -> date:
     return t.date() - timedelta(days=1) if t.hour < 12 else t.date()
 
 
-def run_age_hours(cn: CellNight, now: datetime) -> float | None:
-    """Hours since the forecast run started. Run times are naive UTC."""
-    if cn.run_time is None:
+def run_lag_hours(run_time: datetime | None, night_date: date) -> float | None:
+    """How many hours older the forecast run is than the night's normal 00 UTC run (plan §5a). Run times are naive UTC.
+
+    The night's own run gives 0, whatever the time of day, so an evening check never counts it as stale.
+    """
+    if run_time is None:
         return None
-    return (now.astimezone(UTC).replace(tzinfo=None) - cn.run_time).total_seconds() / 3600
+    expected = datetime.combine(night_date, datetime.min.time()) + timedelta(hours=config.LIVE_RUN_HOUR_UTC)
+    return (expected - run_time).total_seconds() / 3600
 
 
-def assess_farm(farm: Farm, cn: CellNight, run_age_h: float | None = None) -> Assessment:
+def assess_farm(farm: Farm, cn: CellNight) -> Assessment:
+    """Score the farm's night from its cell's stored forecast; the same call serves the nightly notify and /status."""
     if farm.crop is None:
         raise ValueError("farm has no crop yet")
-    return assess(cn.models, crit_c=get_crop(farm.crop).crit_c, farm_offset=farm.offset, run_age_h=run_age_h)
+    lag = run_lag_hours(cn.run_time, cn.night_date)
+    return assess(cn.models, crit_c=get_crop(farm.crop).crit_c, farm_offset=farm.offset, run_lag_h=lag)

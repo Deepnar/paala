@@ -23,7 +23,7 @@ def rules() -> dict:
         "clear_cloud_pct": config.CLEAR_CLOUD_PCT,
         "cold_hours": config.COLD_HOURS,
         "not_sure_spread_c": config.NOT_SURE_SPREAD_C,
-        "max_run_age_h": config.MAX_RUN_AGE_H,
+        "max_run_lag_h": config.MAX_RUN_LAG_H,
         "max_alerts_per_night": config.MAX_ALERTS_PER_NIGHT,
         "max_alerts_per_week": config.MAX_ALERTS_PER_WEEK,
         "model_bias_c": dict(config.MODEL_BIAS_C),

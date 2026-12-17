@@ -25,3 +25,9 @@ def test_live_check_names_a_model_the_run_left_out(monkeypatch, capsys):
     monkeypatch.setattr(openmeteo, "fetch_live", fake_live(config.MODELS[:2]))
     assert tonight.main(["--lat", "29.91", "--lon", "73.88", "--date", NIGHT.isoformat()]) == 1
     assert config.MODELS[2] in capsys.readouterr().err
+
+
+def test_live_check_keeps_the_nights_own_run_whatever_the_hour(monkeypatch, capsys):
+    monkeypatch.setattr(openmeteo, "fetch_live", fake_live(config.MODELS))
+    tonight.main(["--lat", "29.91", "--lon", "73.88", "--date", NIGHT.isoformat(), "--lang", "en"])
+    assert "stale_run" not in capsys.readouterr().out

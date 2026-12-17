@@ -11,11 +11,12 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import date
 
 from common import config, openmeteo
 from common.alerts import Kind, decide
 from common.crops import get_crop, is_sensitive
+from common.farm_risk import run_lag_hours
 from common.grid import cell_center, cell_id
 from common.messages import LANGS, frost_alert, not_sure
 from common.openmeteo import Point
@@ -37,8 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     crop = get_crop(args.crop)
     cell = openmeteo.fetch_live([Point(lat, lon)], args.date)[0]
     feats = {m: f for m, s in cell.series.items() if (f := model_features(m, s, args.date)) is not None}
-    run_age = (datetime.now(UTC).replace(tzinfo=None) - cell.run_time).total_seconds() / 3600 if cell.run_time else None
-    a = assess(feats, crit_c=crop.crit_c, run_age_h=run_age if args.date == date.today() else None)
+    a = assess(feats, crit_c=crop.crit_c, run_lag_h=run_lag_hours(cell.run_time, args.date))
     sensitive = is_sensitive(crop.key, args.sow, args.date.month)
 
     print(f"cell {cid}  night {args.date}  run {cell.run_time}  models {sorted(feats)}")

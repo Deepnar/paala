@@ -119,7 +119,7 @@ def test_not_sure_when_models_disagree():
 
 
 def test_not_sure_when_run_is_stale():
-    a = assess(feats(1.0, 1.5, 2.0), crit_c=0.0, run_age_h=13)
+    a = assess(feats(1.0, 1.5, 2.0), crit_c=0.0, run_lag_h=13)
     assert a.not_sure_reasons == ("stale_run",)
 
 
@@ -148,3 +148,15 @@ def test_model_bias_is_taken_off_before_scoring():
     cloudy = model_features("m", make_series(2.0, cloud=90), NIGHT)
     assert ground_estimate(cloudy, rules=Rules(model_bias_c={"m": 2.5})) == pytest.approx(-0.5)
     assert ground_estimate(cloudy, rules=Rules(model_bias_c={"other": 2.5})) == pytest.approx(2.0)
+
+
+def test_run_lag_counts_from_the_nights_normal_run():
+    from datetime import date, datetime
+
+    from common.farm_risk import run_lag_hours
+
+    night = date(2026, 12, 17)
+    assert run_lag_hours(datetime(2026, 12, 17, 0), night) == 0
+    assert run_lag_hours(datetime(2026, 12, 16, 18), night) == 6
+    assert run_lag_hours(datetime(2026, 12, 16, 0), night) == 24
+    assert run_lag_hours(None, night) is None

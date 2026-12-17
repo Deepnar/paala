@@ -4,9 +4,12 @@ from datetime import timedelta
 
 from pipeline_fakes import NIGHT, NOW, fake_get_json, signed_up_farm
 
+from common.alerts import Kind
+from common.farm_risk import assess_farm
 from common.store import MemoryStore
 from handlers.morning import morning_asks
 from handlers.nightly import run_night
+from handlers.notify import notify_farm
 from handlers.planner import plan
 from handlers.summarise import tonight_map
 
@@ -76,8 +79,19 @@ def test_tonight_map_has_cells_but_no_farms():
     assert doc["meta"]["night"] == NIGHT.isoformat()
 
 
-def test_stale_run_makes_the_night_not_sure():
+def test_the_nights_own_run_is_not_stale_late_in_the_evening():
     s = store_with(signed_up_farm(1))
-    late = NOW + timedelta(hours=8)  # 19 h after the 00 UTC run
+    late = NOW + timedelta(hours=8)  # 00:30 IST, 19 h after the 00 UTC run
     run = run_night(s, NIGHT, late, get_json=fake_get_json(COLD))
-    assert run.report["not_sure"] == 1
+    assert run.report["not_sure"] == 0 and run.report["alerts"] == 1
+
+
+def test_an_older_run_makes_the_night_not_sure():
+    s = store_with(signed_up_farm(1))
+    run_night(s, NIGHT, NOW, get_json=fake_get_json(COLD))
+    cid = signed_up_farm(1).cell_id
+    cn = s.get_cell_night(cid, NIGHT)
+    s.put_cell_night(replace(cn, run_time=cn.run_time - timedelta(days=1)))  # yesterday's run
+    stale = s.get_cell_night(cid, NIGHT)
+    assert assess_farm(signed_up_farm(1), stale).not_sure_reasons == ("stale_run",)
+    assert notify_farm(signed_up_farm(1), s, NIGHT, NOW).decision.kind is not Kind.ALERT
