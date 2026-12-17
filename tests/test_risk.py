@@ -143,3 +143,11 @@ def test_rain_median_reported():
         "c": model_features("c", make_series(5.0, rain_per_hour=0.25), NIGHT),
     }
     assert assess(f, crit_c=0.0).rain_24h == pytest.approx(6.0)
+
+
+def test_model_bias_is_taken_off_before_scoring():
+    from common.risk import Rules
+
+    cloudy = model_features("m", make_series(2.0, cloud=90), NIGHT)
+    assert ground_estimate(cloudy, rules=Rules(model_bias_c={"m": 2.5})) == pytest.approx(-0.5)
+    assert ground_estimate(cloudy, rules=Rules(model_bias_c={"other": 2.5})) == pytest.approx(2.0)

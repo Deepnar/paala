@@ -36,6 +36,10 @@ PARTLY_WIND_MS = 3.5  # (tune)
 # On a clear, calm night the ground/crop surface runs colder than the 2 m screen temperature.
 OFFSET_CLEAR_C = 3.0  # (tune)
 
+# Warm bias of each model's 2 m Tmin over North Indian winter nights, °C, subtracted before anything else. Gridded
+# forecasts run warm on clear, calm nights over the plains. Fitted on the tune split only. (tune)
+MODEL_BIAS_C: dict[str, float] = {}
+
 # --- Levels and uncertainty ------------------------------------------------------------------------------------
 HIGH_SEVERITY_MARGIN_C = 1.0  # HIGH needs the median ground estimate at least this far below the crop threshold
 NOT_SURE_SPREAD_C = 4.0  # models disagreeing by more than this on Tmin -> "not sure tonight"

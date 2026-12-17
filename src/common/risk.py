@@ -81,6 +81,27 @@ class Assessment:
         return f"{self.agreeing} of {self.n_models} weather models"
 
 
+@dataclass(frozen=True)
+class Rules:
+    """The tunable numbers behind an assessment. Defaults come from `config`; the backtest tuner tries others."""
+
+    offset_clear_c: float = config.OFFSET_CLEAR_C
+    clear_cloud_pct: float = config.CLEAR_CLOUD_PCT
+    clear_wind_ms: float = config.CLEAR_WIND_MS
+    partly_cloud_pct: float = config.PARTLY_CLOUD_PCT
+    partly_wind_ms: float = config.PARTLY_WIND_MS
+    high_margin_c: float = config.HIGH_SEVERITY_MARGIN_C
+    not_sure_spread_c: float = config.NOT_SURE_SPREAD_C
+    model_bias_c: Mapping[str, float] = field(default_factory=lambda: dict(config.MODEL_BIAS_C))
+
+    def tmin(self, f: ModelFeatures) -> float:
+        """The model's Tmin with its known warm bias taken off."""
+        return f.tmin - self.model_bias_c.get(f.model, 0.0)
+
+
+DEFAULT_RULES = Rules()
+
+
 def night_window(night_date: date) -> tuple[datetime, datetime]:
     """Start and end (inclusive) of the night that begins on `night_date`."""
     start = datetime.combine(night_date, time(config.NIGHT_START_HOUR))
@@ -88,11 +109,11 @@ def night_window(night_date: date) -> tuple[datetime, datetime]:
     return start, end
 
 
-def radiative_factor(cloud_pct: float, wind_ms: float) -> float:
+def radiative_factor(cloud_pct: float, wind_ms: float, rules: Rules = DEFAULT_RULES) -> float:
     """1.0 for a clear, calm night (strong ground cooling), 0.5 for partly clear, 0.0 otherwise."""
-    if cloud_pct < config.CLEAR_CLOUD_PCT and wind_ms < config.CLEAR_WIND_MS:
+    if cloud_pct < rules.clear_cloud_pct and wind_ms < rules.clear_wind_ms:
         return 1.0
-    if cloud_pct < config.PARTLY_CLOUD_PCT and wind_ms < config.PARTLY_WIND_MS:
+    if cloud_pct < rules.partly_cloud_pct and wind_ms < rules.partly_wind_ms:
         return 0.5
     return 0.0
 
@@ -135,9 +156,9 @@ def model_features(model: str, series: HourlySeries, night_date: date) -> ModelF
     )
 
 
-def ground_estimate(f: ModelFeatures, farm_offset: float = 0.0) -> float:
-    """Estimated crop-level temperature: colder than the screen on clear, calm nights."""
-    return f.tmin - config.OFFSET_CLEAR_C * radiative_factor(f.cloud, f.wind) - farm_offset
+def ground_estimate(f: ModelFeatures, farm_offset: float = 0.0, rules: Rules = DEFAULT_RULES) -> float:
+    """Estimated crop-level temperature: bias-corrected Tmin, colder still on clear, calm nights."""
+    return rules.tmin(f) - rules.offset_clear_c * radiative_factor(f.cloud, f.wind, rules) - farm_offset
 
 
 def assess(
@@ -145,12 +166,14 @@ def assess(
     crit_c: float,
     farm_offset: float = 0.0,
     run_age_h: float | None = None,
+    rules: Rules = DEFAULT_RULES,
 ) -> Assessment:
     """Score one night for one crop threshold.
 
     HIGH: at least 2/3 of models see frost and the median ground estimate is at least 1 °C below the threshold.
     MEDIUM: at least 1/3 of models see frost. Otherwise NONE.
     Not sure: too few models, models disagree on Tmin by more than 4 °C, or the run is older than 12 h.
+    Tmin is used after each model's warm bias is taken off (`Rules.model_bias_c`).
     """
     feats = list(models.values())
     n = len(feats)
@@ -176,23 +199,23 @@ def assess(
             crit_c=crit_c,
         )
 
-    ground = {f.model: ground_estimate(f, farm_offset) for f in feats}
+    ground = {f.model: ground_estimate(f, farm_offset, rules) for f in feats}
     agreeing = sum(1 for g in ground.values() if g <= crit_c)
     severity = statistics.median(ground.values())
-    tmins = [f.tmin for f in feats]
+    tmins = [rules.tmin(f) for f in feats]
     spread = max(tmins) - min(tmins)
-    if spread > config.NOT_SURE_SPREAD_C:
+    if spread > rules.not_sure_spread_c:
         reasons.append("models_disagree")
 
     # Integer comparisons avoid float trouble with 2/3.
-    if 3 * agreeing >= 2 * n and severity <= crit_c - config.HIGH_SEVERITY_MARGIN_C:
+    if 3 * agreeing >= 2 * n and severity <= crit_c - rules.high_margin_c:
         level = Level.HIGH
     elif 3 * agreeing >= n and agreeing > 0:
         level = Level.MEDIUM
     else:
         level = Level.NONE
 
-    by_tmin = sorted(feats, key=lambda f: f.tmin)
+    by_tmin = sorted(feats, key=rules.tmin)
     mid = by_tmin[(n - 1) // 2]
     rains = [f.rain_24h for f in feats if f.rain_24h is not None]
 
@@ -206,7 +229,7 @@ def assess(
         tmin_median=statistics.median(tmins),
         tmin_spread=spread,
         coldest_time=mid.tmin_time,
-        clear_calm=radiative_factor(mid.cloud, mid.wind) == 1.0,
+        clear_calm=radiative_factor(mid.cloud, mid.wind, rules) == 1.0,
         rain_24h=statistics.median(rains) if rains else None,
         crit_c=crit_c,
         ground_est=ground,
