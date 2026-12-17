@@ -69,3 +69,14 @@ def test_join_csvs_keeps_one_header_and_parses():
 
 def test_gsod_url():
     assert gsod.gsod_url("42123099999", 2025).endswith("/access/2025/42123099999.csv")
+
+
+def test_describe_names_where_the_data_stops_and_which_split_has_none():
+    st = gsod.Station("42123099999", "GANGANAGAR", 29.9, 73.9, date(1973, 1, 1), date(2025, 8, 1))
+    days = {date(2025, 1, 1): 5.0, date(2025, 8, 7): 27.0}
+    line = gsod.describe("Sri Ganganagar", st, 4.2, days, ["test", "tune"], [0.0, 1.0])
+    assert "data ends 2025-08-07" in line
+    assert "test 0%, tune 100%" in line
+    assert "NOAA has nothing for test" in line
+    full = gsod.describe("Hisar", st, 5.0, days, ["test", "tune"], [0.9, 1.0])
+    assert "NOAA has nothing" not in full

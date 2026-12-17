@@ -106,6 +106,25 @@ def coverage(days: dict[date, float], nights: Sequence[date]) -> float:
     return sum(1 for n in nights if n + timedelta(days=1) in days) / len(nights)
 
 
+def describe(
+    town: str, st: Station, km: float, days: dict[date, float], names: Sequence[str], covs: Sequence[float]
+) -> str:
+    """One line per town for the fetch printout: the station, how far it is, where its data stops, and coverage.
+
+    The last day with a minimum is printed because a station can be listed, downloaded and still have nothing for a
+    season: on 17 Dec 2026 every matched station's files stopped in 2025, so the test season had 0% coverage while
+    the download looked normal. Naming the date makes a gap in NOAA's data read as a gap, not a code fault.
+    """
+    last = max(days) if days else None
+    cov = ", ".join(f"{n} {c:.0%}" for n, c in zip(names, covs, strict=True))
+    ends = f"data ends {last.isoformat()}" if last else "no data"
+    line = f"{town}: {st.name} ({st.id}), {km:.0f} km away, {len(days)} days, {ends}; nights covered: {cov}"
+    empty = [n for n, c in zip(names, covs, strict=True) if c == 0]
+    if empty:
+        line += f"; NOAA has nothing for {', '.join(empty)}, so the runner uses ERA5 there"
+    return line
+
+
 def gsod_url(station_id: str, year: int) -> str:
     return GSOD_URL.format(year=year, station=station_id)
 

@@ -72,8 +72,7 @@ def main() -> int:
             continue
         st, km, days, covs = found
         (args.out / f"{loc.key}.csv").write_text(texts[st.id])
-        cov = ", ".join(f"{n} {c:.0%}" for n, c in zip(names, covs, strict=True))
-        print(f"{loc.name}: {st.name} ({st.id}), {km:.0f} km away, {len(days)} days; nights covered: {cov}")
+        print(gsod.describe(loc.name, st, km, days, names, covs))
     return 0
 
 
