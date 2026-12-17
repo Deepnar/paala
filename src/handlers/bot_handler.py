@@ -14,13 +14,14 @@ from datetime import date, datetime
 
 from common import telegram
 from common.bot_text import LANG_BUTTONS, LANG_PROMPT, MONTHS, POWER_WINDOWS, crop_name, t
-from common.crops import CROPS
+from common.crops import CROPS, get_crop
 from common.farm_risk import assess_farm, current_night
 from common.grid import cell_id
 from common.messages import deg_text
 from common.risk import Level
 from common.store import Farm, Feedback, Store, farm_id_for, update
 from common.telegram import Incoming, Outgoing, inline_keyboard, send_message
+from common.why import why_text
 
 # Rough box around India: a location outside it is almost certainly a mistake.
 INDIA_LAT = (6.0, 37.5)
@@ -175,6 +176,15 @@ def handle(inc: Incoming, store: Store, now: datetime) -> list[Outgoing]:
         if not farm.ready:
             return out + [send_message(inc.chat_id, t(farm.lang, "not_ready"))]
         return out + [send_message(inc.chat_id, status_text(farm, store, now))]
+    if command == "/why":
+        if not farm.ready:
+            return out + [send_message(inc.chat_id, t(farm.lang, "not_ready"))]
+        cn = store.get_cell_night(farm.cell_id or "", current_night(now))
+        if cn is None or not cn.models:
+            return out + [send_message(inc.chat_id, t(farm.lang, "status_pending"))]
+        a = assess_farm(farm, cn)
+        text = why_text(a, cn.models, get_crop(farm.crop or ""), farm.lang, farm.offset)
+        return out + [send_message(inc.chat_id, text)]
     if command == "/help":
         return out + [send_message(inc.chat_id, t(farm.lang, "help"))]
 

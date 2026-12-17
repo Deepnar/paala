@@ -52,7 +52,7 @@ TEXT: dict[str, dict[str, str]] = {
             "हो गया। {crop}, बुआई {month}।\n\n"
             "पाला शाम 5 बजे तक सिर्फ़ खतरे वाली रातों में बोलेगा। ज़्यादातर रातें चुप रहेगा। "
             "चेतावनी आपके इलाके (लगभग 25 किमी) के लिए होती है, ठीक आपके खेत के लिए नहीं।\n\n"
-            "/status: आज रात का हाल · /stop: रोकें · /delete: सब मिटाएँ"
+            "/status: आज रात का हाल · /why: पूरा हिसाब · /stop: रोकें · /delete: सब मिटाएँ"
         ),
         "resumed": "पाला फिर से चालू है। आपको खतरे वाली रातों में संदेश मिलेगा।",
         "stopped": "पाला रोक दिया गया। फिर से शुरू करने के लिए /start भेजें।",
@@ -64,7 +64,7 @@ TEXT: dict[str, dict[str, str]] = {
         "status_high": "आज रात आपके इलाके में पाले का खतरा ज़्यादा है।",
         "status_not_sure": "आज रात का अनुमान साफ़ नहीं है, मौसम मॉडल अलग-अलग बात कह रहे हैं।",
         "status_detail": "{n_models} में से {agreeing} मौसम मॉडल पाले की ओर इशारा कर रहे हैं। सबसे कम तापमान लगभग {t}।",
-        "help": "/status: आज रात का हाल · /stop: रोकें · /start: फिर शुरू करें · /delete: सब मिटाएँ",
+        "help": "/status: आज रात का हाल · /why: पूरा हिसाब · /stop: रोकें · /start: फिर शुरू करें · /delete: सब मिटाएँ",
         "feedback_thanks": "धन्यवाद। आपका जवाब पाला को बेहतर बनाने में मदद करेगा।",
         "morning": "क्या आज सुबह आपके खेत में पाला दिखा?",
         "yes": "हाँ",
@@ -95,7 +95,7 @@ TEXT: dict[str, dict[str, str]] = {
             "All set. {crop}, sown in {month}.\n\n"
             "Paala speaks up by 5 PM only on risky nights and stays quiet most nights. "
             "Warnings are for your area (about 25 km), not your exact field.\n\n"
-            "/status: tonight · /stop: pause · /delete: erase everything"
+            "/status: tonight · /why: the reasons · /stop: pause · /delete: erase everything"
         ),
         "resumed": "Paala is on again. You'll hear from it on risky nights.",
         "stopped": "Paala is paused. Send /start to turn it back on.",
@@ -107,7 +107,7 @@ TEXT: dict[str, dict[str, str]] = {
         "status_high": "High frost risk in your area tonight.",
         "status_not_sure": "Tonight's forecast is unclear; the weather models disagree.",
         "status_detail": "{agreeing} of {n_models} weather models point to frost. Lowest temperature about {t}.",
-        "help": "/status: tonight · /stop: pause · /start: resume · /delete: erase everything",
+        "help": "/status: tonight · /why: the reasons · /stop: pause · /start: resume · /delete: erase everything",
         "feedback_thanks": "Thank you. Your answer helps Paala get better.",
         "morning": "Did you see frost on your field this morning?",
         "yes": "Yes",
