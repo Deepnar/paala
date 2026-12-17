@@ -26,7 +26,7 @@ from pathlib import Path
 
 from backtest import metrics
 from backtest.metrics import Night
-from backtest.runner import FROST_RISK_TMIN_C, SPLITS, warned
+from backtest.runner import BASELINE_TMIN_C, FROST_RISK_TMIN_C, SPLITS, warned
 from common.crops import get_crop
 from common.risk import DEFAULT_RULES, ModelFeatures, Rules, assess
 
@@ -75,11 +75,15 @@ def load_nights(doc: Mapping) -> list[TuneNight]:
     return out
 
 
-def fit_bias(nights: Iterable[TuneNight]) -> dict[str, float]:
-    """Median warm bias per model (forecast minus observed Tmin), station nights only, rounded to 0.1 °C."""
+def fit_bias(nights: Iterable[TuneNight], station: bool = True) -> dict[str, float]:
+    """Median warm bias per model (forecast minus observed Tmin), station nights only, rounded to 0.1 °C.
+
+    `station=False` gives the same number against reanalysis nights instead. It is never used for fitting; the report
+    shows it so the gap between the two kinds of truth is visible.
+    """
     errs: dict[str, list[float]] = {}
     for n in nights:
-        if not n.station:
+        if n.station != station:
             continue
         for m, f in n.models.items():
             errs.setdefault(m, []).append(f.tmin - n.observed_tmin)
@@ -91,6 +95,15 @@ def score_nights(nights: Sequence[TuneNight], rules: Rules, crit_c: float) -> li
         Night(n.night_date, warned(assess(n.models, crit_c=crit_c, rules=rules)), n.observed_tmin <= FROST_RISK_TMIN_C)
         for n in nights
     ]
+
+
+def baseline_nights(nights: Sequence[TuneNight]) -> list[Night]:
+    """The plain comparison method: warn when any model's raw Tmin is at or below 4 °C."""
+    out = []
+    for n in nights:
+        coldest = min(f.tmin for f in n.models.values())
+        out.append(Night(n.night_date, coldest <= BASELINE_TMIN_C, n.observed_tmin <= FROST_RISK_TMIN_C))
+    return out
 
 
 def scores(nights: Sequence[Night]) -> dict:
@@ -140,6 +153,16 @@ def season_of(d: date) -> int:
     return -1
 
 
+def events_by_winter(nights: Sequence[TuneNight]) -> dict[str, int]:
+    """Frost-risk nights in each tune winter. A winter with none cannot score a held-out fit."""
+    out = {}
+    for i, (start, end) in enumerate(SPLITS["tune"]):
+        out[f"{start.isoformat()}..{end.isoformat()}"] = sum(
+            1 for n in nights if season_of(n.night_date) == i and n.observed_tmin <= FROST_RISK_TMIN_C
+        )
+    return out
+
+
 def leave_one_winter_out(nights: Sequence[TuneNight], crit_c: float) -> list[dict]:
     out = []
     for held in range(len(SPLITS["tune"])):
@@ -154,6 +177,7 @@ def leave_one_winter_out(nights: Sequence[TuneNight], crit_c: float) -> list[dic
                 "held_out": [start.isoformat(), end.isoformat()],
                 "default_rules": scores(score_nights(test, DEFAULT_RULES, crit_c)),
                 "fitted_rules": scores(score_nights(test, rules, crit_c)),
+                "baseline_tmin4": scores(baseline_nights(test)),
             }
         )
     return out
@@ -171,6 +195,9 @@ def report(nights: Sequence[TuneNight], crop_key: str = "mustard") -> dict:
         "rules": {k: v for k, v in asdict(rules).items()},
         "default_scores": scores(score_nights(station, DEFAULT_RULES, crit)),
         "fitted_scores": fitted,
+        "baseline_tmin4_scores": scores(baseline_nights(station)),
+        "frost_risk_events_by_winter": events_by_winter(station),
+        "model_bias_c": {"vs_station": fit_bias(nights), "vs_reanalysis": fit_bias(nights, station=False)},
         "leave_one_winter_out": leave_one_winter_out(nights, crit),
     }
 

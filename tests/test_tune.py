@@ -65,3 +65,21 @@ def test_tuner_refuses_other_splits(tmp_path):
 def test_defaults_sit_on_the_grid():
     for key, values in tune.GRID.items():
         assert getattr(DEFAULT_RULES, key) in values
+
+
+def test_report_scores_the_plain_baseline_on_the_same_nights():
+    rep = tune.report(tune.load_nights(dump(warm_bias=6.0)))
+    base = rep["baseline_tmin4_scores"]
+    # Models run 6 °C warm, so no model gets near 4 °C on the 0.5 °C nights and the baseline misses them all.
+    assert base["events"] == 10 and base["hits"] == 0
+    assert rep["frost_risk_events_by_winter"]["2024-12-01..2025-02-28"] == 10
+
+
+def test_bias_against_reanalysis_is_reported_apart_from_station_bias():
+    doc = dump(warm_bias=3.0)
+    for row in doc["nights"][:30]:
+        row["truth_source"] = "reanalysis:ERA5"
+        row["observed_tmin"] += 2.0
+    nights = tune.load_nights(doc)
+    assert tune.fit_bias(nights) == {"a": 3.0, "b": 3.2, "c": 2.8}
+    assert tune.fit_bias(nights, station=False) == {"a": 1.0, "b": 1.2, "c": 0.8}
