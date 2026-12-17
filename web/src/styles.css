@@ -731,10 +731,15 @@ p {
 .correct_negative {
   background: var(--quiet);
 }
+/* A night with no observation or no forecast: an empty outlined square, never a coloured one. */
+.no_data {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--muted);
+  opacity: 0.55;
+}
 .loc-tally {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
   margin: 0.9rem 0 0;
   font-size: 0.8rem;

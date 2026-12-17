@@ -4,7 +4,29 @@ import type { LocationResult, Outcome } from "../types";
 export const OUTCOMES: Outcome[] = ["hit", "miss", "false_alarm", "correct_negative"];
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-type Day = { date: string; outcome: Outcome };
+type Cell = Outcome | "no_data";
+type Day = { date: string; outcome: Cell };
+
+const NO_DATA_LABEL = "No data that night";
+const label = (c: Cell) => (c === "no_data" ? NO_DATA_LABEL : OUTCOME_LABEL[c]);
+
+function isoDays(start: string, end: string): string[] {
+  const out: string[] = [];
+  const [ys, ms, ds] = start.split("-").map(Number);
+  const [ye, me, de] = end.split("-").map(Number);
+  const last = Date.UTC(ye, me - 1, de);
+  for (let t = Date.UTC(ys, ms - 1, ds); t <= last; t += 86_400_000) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+// Every night in the seasons, so nights without an observation or forecast show as "no data", not a gap.
+function allNights(loc: LocationResult, seasons: [string, string][]): Day[] {
+  const scored = new Map(loc.calendar.map((d) => [d.date, d.outcome]));
+  const dates = seasons.flatMap(([s, e]) => isoDays(s, e));
+  return dates.map((date) => ({ date, outcome: scored.get(date) ?? "no_data" }));
+}
 
 function byMonth(days: Day[]) {
   const months = new Map<string, Day[]>();
@@ -50,10 +72,10 @@ function Month({ name, days }: { name: string; days: Day[] }) {
               role="listitem"
               className={`cell ${d.outcome}`}
               style={{ gridColumn: column(d.date), gridRow: row }}
-              title={`${d.date}: ${OUTCOME_LABEL[d.outcome]}`}
+              title={`${d.date}: ${label(d.outcome)}`}
             >
               <span className="sr-only">
-                {d.date}: {OUTCOME_LABEL[d.outcome]}
+                {d.date}: {label(d.outcome)}
               </span>
             </span>
           );
@@ -71,12 +93,17 @@ export function CalendarLegend() {
           <i className={`swatch ${o}`} aria-hidden="true" /> {OUTCOME_LABEL[o]}
         </li>
       ))}
+      <li>
+        <i className="swatch no_data" aria-hidden="true" /> {NO_DATA_LABEL}
+      </li>
     </ul>
   );
 }
 
-export function CalendarStrip({ loc }: { loc: LocationResult }) {
-  const count = (o: Outcome) => loc.calendar.filter((d) => d.outcome === o).length;
+export function CalendarStrip({ loc, seasons }: { loc: LocationResult; seasons: [string, string][] }) {
+  const days = allNights(loc, seasons);
+  const count = (c: Cell) => days.filter((d) => d.outcome === c).length;
+  const missing = count("no_data");
   return (
     <article className="loc">
       <header className="loc-head">
@@ -84,7 +111,7 @@ export function CalendarStrip({ loc }: { loc: LocationResult }) {
         <p className="muted small">checked against {loc.truth_source}</p>
       </header>
       <div className="months">
-        {byMonth(loc.calendar).map(([key, days]) => (
+        {byMonth(days).map(([key, days]) => (
           <Month key={key} name={key} days={days} />
         ))}
       </div>
@@ -97,6 +124,14 @@ export function CalendarStrip({ loc }: { loc: LocationResult }) {
             <dd>{count(o)}</dd>
           </div>
         ))}
+        {missing > 0 && (
+          <div>
+            <dt>
+              <i className="swatch no_data" aria-hidden="true" /> No data
+            </dt>
+            <dd>{missing}</dd>
+          </div>
+        )}
       </dl>
     </article>
   );

@@ -10,12 +10,27 @@ const EVENTS: { key: EventKind; label: string }[] = [
   { key: "frost", label: "Frost nights (≤ 0 °C)" },
 ];
 
+function joinNames(names: string[]) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function reanalysisNote(names: string[], total: number) {
+  if (names.length === total) {
+    return "Every town here is checked against ERA5 reanalysis, not a weather station, so these scores show agreement with reanalysis rather than forecast skill.";
+  }
+  const one = names.length === 1;
+  return `${joinNames(names)} ${one ? "has" : "have"} no weather station within 40 km, so ${
+    one ? "it is" : "they are"
+  } checked against ERA5 reanalysis instead. Those scores show agreement with reanalysis rather than forecast skill. The other towns use a station.`;
+}
+
 type Props = { results: Results; event: EventKind; setEvent: (e: EventKind) => void };
 
 export function Backtest({ results, event, setEvent }: Props) {
   const { meta } = results;
   const rows = results.pooled[event];
-  const reanalysis = meta.truth_kinds.includes("reanalysis");
+  const locs = Object.values(results.locations);
+  const onReanalysis = locs.filter((l) => l.truth_source.startsWith("reanalysis")).map((l) => l.name);
 
   return (
     <>
@@ -56,7 +71,7 @@ export function Backtest({ results, event, setEvent }: Props) {
           <ScoreTable results={results} event={event} rows={rows} />
         </details>
 
-        {reanalysis && <p className="note">{meta.reanalysis_note}</p>}
+        {onReanalysis.length > 0 && <p className="note">{reanalysisNote(onReanalysis, locs.length)}</p>}
         <p className="muted small">Forecast used: {meta.forecast_vintage}.</p>
       </section>
 
@@ -77,7 +92,7 @@ export function Backtest({ results, event, setEvent }: Props) {
         </div>
         <div className="locs">
           {Object.entries(results.locations).map(([key, loc]) => (
-            <CalendarStrip key={key} loc={loc} />
+            <CalendarStrip key={key} loc={loc} seasons={meta.seasons} />
           ))}
         </div>
       </section>
