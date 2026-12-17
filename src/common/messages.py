@@ -36,7 +36,7 @@ def _hour_en(t: datetime) -> str:
     return f"{h12} {'AM' if t.hour < 12 else 'PM'}"
 
 
-def _deg_text(v: float) -> str:
+def deg_text(v: float) -> str:
     return f"{round(v):d}°C"
 
 
@@ -70,7 +70,7 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
         agree = f" {a.n_models} में से {a.agreeing} मौसम मॉडल पाले की ओर इशारा कर रहे हैं।"
         foot = " यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।"
         when = _hour_hi(a.coldest_time)
-        temp_t = f" तापमान {when} के आसपास लगभग {_deg_text(a.tmin_median)} तक जा सकता है।"
+        temp_t = f" तापमान {when} के आसपास लगभग {deg_text(a.tmin_median)} तक जा सकता है।"
         temp_s = f" तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है।"
         text = head + temp_t + sky + crop_line + agree + " " + advice + foot
         speech = head + temp_s + sky + crop_line + " " + advice + " यह IMD की आधिकारिक चेतावनी नहीं है।"
@@ -85,7 +85,7 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
         )
         head = f"Frost warning: the risk of frost in your area tonight is {level}."
         when = _hour_en(a.coldest_time)
-        temp_t = f" The temperature may fall to about {_deg_text(a.tmin_median)} around {when}."
+        temp_t = f" The temperature may fall to about {deg_text(a.tmin_median)} around {when}."
         temp_s = f" The temperature may fall to about {_deg_speech_en(a.tmin_median)} around {when}."
         crop_line = f" Your {crop.name_en.lower()} is at the {crop.stage_en} stage."
         agree = f" {a.agreement_text} point to frost."
