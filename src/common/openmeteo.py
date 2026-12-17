@@ -26,8 +26,11 @@ from common.risk import HourlySeries
 ATTRIBUTION = "Weather data by Open-Meteo.com (CC BY 4.0)"
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-SINGLE_RUNS_URL = "https://single-runs-api.open-meteo.com/v1/forecast"  # (verify)
-PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"  # (verify)
+# Endpoint and `run=YYYY-MM-DDTHH:MM` (UTC) as in Open-Meteo's Single Runs docs. `python -m tonight` prints any of
+# config.MODELS the run did not return, which is the check that each model name works here.
+SINGLE_RUNS_URL = "https://single-runs-api.open-meteo.com/v1/forecast"
+# Used by every backtest run so far (17 Dec 2026, all three models returned).
+PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 
 GetJson = Callable[[str], object]

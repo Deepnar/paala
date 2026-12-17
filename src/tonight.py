@@ -13,7 +13,7 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
-from common import openmeteo
+from common import config, openmeteo
 from common.alerts import Kind, decide
 from common.crops import get_crop, is_sensitive
 from common.grid import cell_center, cell_id
@@ -42,6 +42,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     sensitive = is_sensitive(crop.key, args.sow, args.date.month)
 
     print(f"cell {cid}  night {args.date}  run {cell.run_time}  models {sorted(feats)}")
+    missing = [m for m in config.MODELS if m not in cell.series]
+    if missing:
+        print(f"WARNING: no temperature from {', '.join(missing)}; check the model names", file=sys.stderr)
     for m, f in sorted(feats.items()):
         print(f"  {m:16s} Tmin {f.tmin:5.1f} °C at {f.tmin_time:%H:%M}  cloud {f.cloud:5.1f} %  wind {f.wind:4.1f} m/s")
     sev = f"{a.severity:.1f}" if a.severity is not None else "n/a"
@@ -53,7 +56,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif d.kind is Kind.NOT_SURE:
         print(not_sure(args.lang).text)
     print(openmeteo.ATTRIBUTION, file=sys.stderr)
-    return 0
+    return 1 if missing else 0
 
 
 if __name__ == "__main__":
