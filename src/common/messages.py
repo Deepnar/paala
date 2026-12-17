@@ -54,7 +54,8 @@ def _rain_expected(a: Assessment) -> bool:
     return a.rain_24h is not None and a.rain_24h >= config.RAIN_SKIP_IRRIGATION_MM
 
 
-def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
+def frost_alert(a: Assessment, crop: Crop, lang: str = "hi", record: tuple[int, int] | None = None) -> Message:
+    """The alert. `record` is (warnings followed by frost, warnings answered) from track_record.area_record."""
     if a.level is Level.NONE or a.tmin_median is None or a.coldest_time is None:
         raise ValueError("frost_alert needs a MEDIUM or HIGH assessment with a forecast")
     if lang == "hi":
@@ -68,12 +69,13 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
         head = f"पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा {level} है।"
         crop_line = f" आपकी {crop.name_hi} की फसल अभी {crop.stage_hi} की अवस्था में है।"
         agree = f" {a.n_models} में से {a.agreeing} मौसम मॉडल पाले की ओर इशारा कर रहे हैं।"
+        past = f" पिछली {record[1]} चेतावनियों में से {record[0]} के बाद आपके इलाके के किसानों ने पाला देखा।" if record else ""
         foot = " यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।"
         when = _hour_hi(a.coldest_time)
         temp_t = f" तापमान {when} के आसपास लगभग {deg_text(a.tmin_median)} तक जा सकता है।"
         temp_s = f" तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है।"
-        text = head + temp_t + sky + crop_line + agree + " " + advice + foot
-        speech = head + temp_s + sky + crop_line + " " + advice + " यह IMD की आधिकारिक चेतावनी नहीं है।"
+        text = head + temp_t + sky + crop_line + agree + " " + advice + past + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + past + " यह IMD की आधिकारिक चेतावनी नहीं है।"
         return Message("hi", text, speech)
     if lang == "en":
         level = "high" if a.level is Level.HIGH else "moderate"
@@ -89,9 +91,10 @@ def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
         temp_s = f" The temperature may fall to about {_deg_speech_en(a.tmin_median)} around {when}."
         crop_line = f" Your {crop.name_en.lower()} is at the {crop.stage_en} stage."
         agree = f" {a.agreement_text} point to frost."
+        past = f" Farmers near you saw frost after {record[0]} of the last {record[1]} warnings." if record else ""
         foot = " This is not an official IMD warning. Send /stop to stop."
-        text = head + temp_t + sky + crop_line + agree + " " + advice + foot
-        speech = head + temp_s + sky + crop_line + " " + advice + " This is not an official IMD warning."
+        text = head + temp_t + sky + crop_line + agree + " " + advice + past + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + past + " This is not an official IMD warning."
         return Message("en", text, speech)
     raise ValueError(f"unsupported language: {lang!r}")
 

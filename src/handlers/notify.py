@@ -15,6 +15,7 @@ from common.farm_risk import assess_farm, run_age_hours
 from common.messages import frost_alert, not_sure
 from common.store import AlertRecord, Farm, Store
 from common.telegram import Outgoing, send_message
+from common.track_record import area_record
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,9 @@ def notify_farm(farm: Farm, store: Store, night_date: date, now: datetime) -> No
     if d.kind is None:
         return NotifyResult(farm.farm_id, d, level)
 
-    msg = frost_alert(a, get_crop(farm.crop), farm.lang) if d.kind is Kind.ALERT else not_sure(farm.lang)
+    if d.kind is Kind.ALERT:
+        msg = frost_alert(a, get_crop(farm.crop), farm.lang, area_record(store, farm.cell_id, night_date))
+    else:
+        msg = not_sure(farm.lang)
     store.put_alert(AlertRecord(farm.farm_id, night_date, d.kind.value, level, msg.text, msg.speech))
     return NotifyResult(farm.farm_id, d, level, (send_message(farm.chat_id, msg.text),))
