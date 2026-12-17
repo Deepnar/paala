@@ -25,8 +25,9 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from backtest import metrics
+from backtest.gsod import coverage
 from backtest.metrics import Night
-from backtest.truth import Truth, load_station_csv
+from backtest.truth import MIN_STATION_COVERAGE, Truth, load_station_csv
 from common import config, openmeteo
 from common.crops import get_crop
 from common.openmeteo import CellForecast, GetJson, Point
@@ -309,13 +310,18 @@ def fetch_inputs(
         ]
         forecasts[loc.key] = merge_forecasts(parts)
         station = truth_dir / f"{loc.key}.csv" if truth_dir else None
+        nights = [d for s, e in SPLITS[split] for d in nights_between(s, e)]
         if station and station.exists():
-            truths[loc.key] = load_station_csv(station)
-        else:
-            tmin: dict[date, float] = {}
-            for s, e in SPLITS[split]:
-                tmin |= openmeteo.fetch_era5_tmin(p, s, e + timedelta(days=1), get_json=get_json)
-            truths[loc.key] = Truth("reanalysis:ERA5", tmin)
+            t = load_station_csv(station)
+            cov = coverage(t.tmin, nights)
+            if cov >= MIN_STATION_COVERAGE:
+                truths[loc.key] = t
+                continue
+            print(f"{loc.name}: {station.name} covers {cov:.0%} of the {split} nights; using ERA5", file=sys.stderr)
+        tmin: dict[date, float] = {}
+        for s, e in SPLITS[split]:
+            tmin |= openmeteo.fetch_era5_tmin(p, s, e + timedelta(days=1), get_json=get_json)
+        truths[loc.key] = Truth("reanalysis:ERA5", tmin)
     return forecasts, truths
 
 
@@ -341,6 +347,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False))
     print(f"wrote {args.out}: {len(result['locations'])} locations")
+    for loc in locs:
+        if loc.key not in result["locations"]:
+            print(f"{loc.name}: no night with both a forecast and an observation; left out", file=sys.stderr)
     if args.dump_nights:
         nights = [d for start, end in SPLITS[args.split] for d in nights_between(start, end)]
         rows = [

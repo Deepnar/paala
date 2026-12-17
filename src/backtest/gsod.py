@@ -10,10 +10,12 @@ from __future__ import annotations
 import csv
 import io
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 ISD_HISTORY_URL = "https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv"
+END_LAG_YEARS = 3  # a station whose listed END is older than this before the season is treated as closed
 GSOD_URL = "https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/{year}/{station}.csv"
 
 
@@ -59,18 +61,49 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 6371.0 * 2 * math.asin(math.sqrt(a))
 
 
-def nearest_station(
-    stations: list[Station], lat: float, lon: float, start: date, end: date, max_km: float = 40.0
-) -> tuple[Station, float] | None:
-    """The closest station whose record covers start..end, within max_km; None if there is none."""
-    best: tuple[Station, float] | None = None
-    for s in stations:
-        if s.begin > start or s.end < end:
+def candidates(
+    stations: list[Station], lat: float, lon: float, start: date, max_km: float = 40.0
+) -> list[tuple[Station, float]]:
+    """Stations within max_km that had opened by `start` and reported in the last few years, nearest first.
+
+    The END date in isd-history.csv is only used to drop long-closed stations. It is not trusted to say a station
+    covers a season: the list can lag the daily files, and on 17 Dec 2026 the END dates of the stations near all
+    nine towns fell before the 2025-26 season ended, so the test season found no station at all. Coverage is
+    checked on the downloaded days instead, with `pick_station`.
+    """
+    recent = start - timedelta(days=365 * END_LAG_YEARS)
+    near = [(s, distance_km(lat, lon, s.lat, s.lon)) for s in stations if s.begin <= start and s.end >= recent]
+    return sorted(((s, d) for s, d in near if d <= max_km), key=lambda x: x[1])
+
+
+def pick_station(
+    cands: Sequence[tuple[Station, float]],
+    days_for: Callable[[Station], dict[date, float]],
+    night_sets: Sequence[Sequence[date]],
+    min_coverage: float,
+) -> tuple[Station, float, dict[date, float], list[float]] | None:
+    """The candidate whose downloaded minima cover the most nights, nearest first on ties.
+
+    Each candidate needs at least `min_coverage` on one of `night_sets` (one per season split). Returns the station,
+    its distance, its days and its coverage per night set; None when no candidate has enough data.
+    """
+    best: tuple[int, Station, float, dict[date, float], list[float]] | None = None
+    for st, km in cands:
+        days = days_for(st)
+        covs = [coverage(days, nights) for nights in night_sets]
+        if not any(c >= min_coverage for c in covs):
             continue
-        d = distance_km(lat, lon, s.lat, s.lon)
-        if d <= max_km and (best is None or d < best[1]):
-            best = (s, d)
-    return best
+        covered = sum(round(c * len(n)) for c, n in zip(covs, night_sets, strict=True))
+        if best is None or covered > best[0]:
+            best = (covered, st, km, days, covs)
+    return None if best is None else best[1:]
+
+
+def coverage(days: dict[date, float], nights: Sequence[date]) -> float:
+    """Share of nights whose truth (the next morning's minimum) is in `days`."""
+    if not nights:
+        return 0.0
+    return sum(1 for n in nights if n + timedelta(days=1) in days) / len(nights)
 
 
 def gsod_url(station_id: str, year: int) -> str:

@@ -60,7 +60,7 @@ uv run ruff check .
 PYTHONPATH=src python -m tonight --lat 29.91 --lon 73.88 --crop mustard --sow 10
 
 # station minima from NOAA GSOD for the backtest towns (prints the station picked for each town)
-PYTHONPATH=src python scripts/fetch_gsod.py --split tune
+PYTHONPATH=src python scripts/fetch_gsod.py   # one station file per town, covering tune and test
 
 # backtest on the training seasons against those stations; the held-out winter needs --final
 PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations --out results/tune.json

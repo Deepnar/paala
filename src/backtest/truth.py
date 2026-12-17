@@ -16,6 +16,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 GSOD_MISSING = 9999.9
+# A station file must hold the next-morning minimum for at least this share of a split's nights to be used for that
+# split; otherwise the town falls back to ERA5 for it. Agra's station covered 47% of the tune nights. (judgement)
+MIN_STATION_COVERAGE = 0.4
 
 
 @dataclass(frozen=True)

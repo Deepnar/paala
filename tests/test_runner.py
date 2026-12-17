@@ -115,3 +115,25 @@ def test_night_rows_hold_each_models_features_and_the_observation():
     assert set(first["models"]) == {"a", "b", "c"}
     assert {"tmin", "cloud", "wind", "dewgap", "rain_24h", "tmin_time"} <= set(first["models"]["a"])
     json.dumps(rows)
+
+
+def test_station_file_without_the_split_falls_back_to_era5(tmp_path, capsys):
+    """A station file from the tune seasons must not silently drop a town from the test season (17 Dec bug)."""
+    loc = LOCATIONS[0]
+    tune_only = "".join(
+        f'"42123099999","{(date(2024, 12, 1) + timedelta(days=i)).isoformat()}","30.2"\n' for i in range(90)
+    )
+    (tmp_path / f"{loc.key}.csv").write_text('"STATION","DATE","MIN"\n' + tune_only)
+    era5 = {"time": [(START + timedelta(days=i)).isoformat() for i in range(91)], "temperature_2m_min": [3.0] * 91}
+
+    def get_json(url):
+        if "archive" in url:
+            return {"daily": era5}
+        return {"latitude": loc.lat, "longitude": loc.lon, "hourly": {"time": ["2025-12-01T00:00"]}}
+
+    _, truths = runner.fetch_inputs("test", [loc], get_json, tmp_path)
+    assert truths[loc.key].source == "reanalysis:ERA5"
+    assert "using ERA5" in capsys.readouterr().err
+
+    _, tune_truths = runner.fetch_inputs("tune", [loc], get_json, tmp_path)
+    assert tune_truths[loc.key].is_station  # the same file still serves the tune winter it covers
