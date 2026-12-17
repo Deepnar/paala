@@ -81,3 +81,29 @@ def test_cell_id_snaps_to_quarter_degree():
     assert cell_id(29.87, 75.62) == "29.75_75.50"
     assert cell_id(29.88, 75.63) == "30.00_75.75"
     assert cell_center("29.75_75.50") == (29.75, 75.5)
+
+
+def test_daily_limit_fails_fast(monkeypatch):
+    import io
+    import urllib.error
+
+    calls = []
+
+    def boom(req, timeout):
+        calls.append(req)
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "Too Many Requests",
+            {"Retry-After": "47475"},
+            io.BytesIO(b'{"error":true,"reason":"Daily API request limit exceeded."}'),
+        )
+
+    monkeypatch.setattr(openmeteo.urllib.request, "urlopen", boom)
+    try:
+        openmeteo.http_get_json("https://example.invalid")
+    except openmeteo.RateLimited as exc:
+        assert "Daily API request limit" in str(exc)
+    else:
+        raise AssertionError("expected RateLimited")
+    assert len(calls) == 1

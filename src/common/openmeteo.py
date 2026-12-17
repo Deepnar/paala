@@ -51,6 +51,17 @@ class CellForecast:
     series: dict[str, HourlySeries]
 
 
+class RateLimited(RuntimeError):
+    """Open-Meteo's free daily request limit for this IP address is used up."""
+
+
+def _reason(exc: urllib.error.HTTPError) -> str:
+    try:
+        return json.loads(exc.read().decode("utf-8")).get("reason") or str(exc)
+    except (ValueError, AttributeError, OSError):
+        return str(exc)
+
+
 def http_get_json(url: str, timeout: float = 20.0, retries: int = 2) -> object:
     """GET a JSON document with a small retry for transient errors."""
     last: Exception | None = None
@@ -60,6 +71,8 @@ def http_get_json(url: str, timeout: float = 20.0, retries: int = 2) -> object:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
+            if exc.code == 429 and float(exc.headers.get("Retry-After") or 0) > 60:
+                raise RateLimited(_reason(exc)) from exc  # daily limit: retrying now cannot help
             if exc.code < 500 and exc.code != 429:
                 raise
             last = exc
