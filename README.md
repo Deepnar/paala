@@ -65,6 +65,10 @@ PYTHONPATH=src python scripts/fetch_gsod.py --split tune
 # backtest on the training seasons against those stations; the held-out winter needs --final
 PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations --out results/tune.json
 
+# same, plus every night's per-model features for tuning thresholds offline
+PYTHONPATH=src python -m backtest.runner --split tune --truth-dir data/stations --out results/tune.json \
+  --dump-nights results/tune_nights.json
+
 # regenerate the synthetic sample the dashboard shows until real results exist
 PYTHONPATH=src python scripts/make_sample_results.py web/public/sample-results.json
 ```
