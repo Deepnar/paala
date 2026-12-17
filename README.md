@@ -131,7 +131,7 @@ aws ssm put-parameter --name /paala/webhook-secret --type SecureString --value "
 sam build && sam deploy --guided   # stack paala, ap-south-1; later: sam deploy
 ```
 
-The stack: an HTTP API (`POST /telegram/webhook`, `GET /api/tonight`, `GET /api/backtest`), seven Lambda functions,
+[docs/architecture.md](docs/architecture.md) has a diagram of the stack and one night step by step. The stack: an HTTP API (`POST /telegram/webhook`, `GET /api/tonight`, `GET /api/backtest`), seven Lambda functions,
 four on-demand DynamoDB tables, a private S3 bucket, a Step Functions state machine run by EventBridge Scheduler at
 16:30 IST, and the 07:30 IST morning follow-up.
 
