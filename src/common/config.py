@@ -51,3 +51,7 @@ RAIN_SKIP_IRRIGATION_MM = 5.0  # >= this much rain forecast in the next 24 h -> 
 
 # --- Farm offset (learned from morning replies; deferred feature) ----------------------------------------------
 FARM_OFFSET_LIMIT_C = 2.0
+
+# "Not sure" messages go only where frost is plausible: the coldest model's ground estimate is within this margin
+# of the crop threshold. Otherwise a warm night with disagreeing models stays silent. (tune)
+NOT_SURE_MARGIN_C = 2.0
