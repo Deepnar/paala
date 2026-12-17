@@ -25,20 +25,19 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 | Forecast client (`src/common/openmeteo.py`) | done, tested with fixtures |
 | Alert decision and caps (`src/common/alerts.py`) | done, tested |
 | Hindi and English messages (`src/common/messages.py`) | done, tested; Hindi needs a native reader |
-| Backtest (`src/backtest/`) | code done, tested on synthetic data; real run pending |
-| AWS stack (SAM) | not started |
-| Telegram bot | not started |
+| Backtest (`src/backtest/`) | tune split run on station data and tuned; held-out test season not yet run |
+| AWS stack (`template.yaml`, `statemachine/`) | written and linted; DynamoDB store tested on moto; not deployed |
 | Dashboard | track record, tonight's map and how-it-works pages, on sample data until real results land |
-| Bot and nightly run | sign-up, commands, alert decisions and morning follow-up as tested code; not yet live |
+| Bot and nightly run (`src/handlers/`) | sign-up, commands, nightly run, voice and morning follow-up as tested Lambda code; not yet live |
 
 ## How Paala decides
 
 For each weather model (ECMWF IFS, GFS, ICON) Paala takes tonight's minimum 2 m temperature between 18:00 and 09:00
 and the cloud and wind over the coldest six hours. On a clear, calm night the crop surface runs colder than the
-screen, so the estimate is lowered by up to 3 °C. A model "sees frost" when that estimate reaches the crop's
+screen, so the estimate is lowered by up to 4 °C. Each model's typical warm bias is subtracted first (see Tuning). A model "sees frost" when that estimate reaches the crop's
 threshold. The level is HIGH when at least two of three models agree and the median estimate is a degree below the
 threshold, MEDIUM when at least one agrees. That is model agreement, not a probability. When models disagree by
-more than 4 °C or the forecast run is stale, Paala says it is not sure instead.
+more than 6 °C or the forecast run is stale, Paala says it is not sure instead.
 
 An alert goes out only if the crop is in a frost-sensitive stage (from the sowing month), at most once a night and
 three times a week (a HIGH night overrides the weekly cap). Most nights Paala says nothing.
@@ -101,6 +100,20 @@ not opened). Bathinda and Bharatpur have no station record, so they were left ou
 - On those nights, frost-risk nights caught went from 0 of 10 to 5 of 10, with 27 false alarms out of 32 warnings.
 - Leave one winter out: fitted on Jan to Feb 2024 alone, it caught 1 of 10 in winter 2024-25. Ten events is a very
   small sample, so the held-out test season is the number that counts.
+
+## Deploying (AWS SAM)
+
+Nothing is deployed from this repo by default. With the `paala` profile signed in (`aws login --profile paala`):
+
+```bash
+aws ssm put-parameter --name /paala/telegram-token --type SecureString --value "<bot token>" --profile paala
+aws ssm put-parameter --name /paala/webhook-secret --type SecureString --value "<random string>" --profile paala
+sam build && sam deploy --guided   # stack paala, ap-south-1; later: sam deploy
+```
+
+The stack: an HTTP API (`POST /telegram/webhook`, `GET /api/tonight`, `GET /api/backtest`), seven Lambda functions,
+four on-demand DynamoDB tables, a private S3 bucket, a Step Functions state machine run by EventBridge Scheduler at
+16:30 IST, and the 07:30 IST morning follow-up.
 
 ## Data
 
