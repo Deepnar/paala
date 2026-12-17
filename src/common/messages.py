@@ -1,0 +1,116 @@
+"""Alert wording. Hand-written templates, not machine translation (PAALA_PLAN.md §1d, §7).
+
+Each message has `text` (shown in chat) and `speech` (sent to text-to-speech: no symbols, spoken numbers). The Hindi
+must be read by a native speaker before the demo. Advice quotes IMD's published action (light evening irrigation);
+no doses are given. Every message says it is not an official IMD warning.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from common import config
+from common.crops import Crop
+from common.risk import Assessment, Level
+
+LANGS = ("hi", "en")
+
+
+@dataclass(frozen=True)
+class Message:
+    lang: str
+    text: str
+    speech: str
+
+
+def _hour_hi(t: datetime) -> str:
+    h = t.hour
+    part = "सुबह" if 4 <= h < 12 else "शाम" if 16 <= h < 19 else "रात"
+    h12 = h % 12 or 12
+    return f"{part} {h12} बजे"
+
+
+def _hour_en(t: datetime) -> str:
+    h12 = t.hour % 12 or 12
+    return f"{h12} {'AM' if t.hour < 12 else 'PM'}"
+
+
+def _deg_text(v: float) -> str:
+    return f"{round(v):d}°C"
+
+
+def _deg_speech_hi(v: float) -> str:
+    r = round(v)
+    return f"माइनस {abs(r)} डिग्री" if r < 0 else f"{r} डिग्री"
+
+
+def _deg_speech_en(v: float) -> str:
+    r = round(v)
+    return f"minus {abs(r)} degrees" if r < 0 else f"{r} degree{'s' if r != 1 else ''}"
+
+
+def _rain_expected(a: Assessment) -> bool:
+    return a.rain_24h is not None and a.rain_24h >= config.RAIN_SKIP_IRRIGATION_MM
+
+
+def frost_alert(a: Assessment, crop: Crop, lang: str = "hi") -> Message:
+    if a.level is Level.NONE or a.tmin_median is None or a.coldest_time is None:
+        raise ValueError("frost_alert needs a MEDIUM or HIGH assessment with a forecast")
+    if lang == "hi":
+        level = "ज़्यादा" if a.level is Level.HIGH else "मध्यम"
+        sky = " आसमान साफ़ और हवा शांत रहेगी।" if a.clear_calm else ""
+        advice = (
+            "बारिश की संभावना है, इसलिए अलग से पानी न लगाएँ।"
+            if _rain_expected(a)
+            else "IMD की सलाह: आज शाम खेत में हल्का पानी लगाएँ।"
+        )
+        head = f"पाला चेतावनी: आज रात आपके इलाके में पाला पड़ने का खतरा {level} है।"
+        crop_line = f" आपकी {crop.name_hi} की फसल अभी {crop.stage_hi} की अवस्था में है।"
+        agree = f" {a.n_models} में से {a.agreeing} मौसम मॉडल पाले की ओर इशारा कर रहे हैं।"
+        foot = " यह IMD की आधिकारिक चेतावनी नहीं है। रोकने के लिए /stop भेजें।"
+        when = _hour_hi(a.coldest_time)
+        temp_t = f" तापमान {when} के आसपास लगभग {_deg_text(a.tmin_median)} तक जा सकता है।"
+        temp_s = f" तापमान {when} के आसपास लगभग {_deg_speech_hi(a.tmin_median)} तक जा सकता है।"
+        text = head + temp_t + sky + crop_line + agree + " " + advice + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + " यह IMD की आधिकारिक चेतावनी नहीं है।"
+        return Message("hi", text, speech)
+    if lang == "en":
+        level = "high" if a.level is Level.HIGH else "moderate"
+        sky = " The sky will be clear and the wind calm." if a.clear_calm else ""
+        advice = (
+            "Rain is expected, so skip extra irrigation."
+            if _rain_expected(a)
+            else "IMD advice: give the field light irrigation this evening."
+        )
+        head = f"Frost warning: the risk of frost in your area tonight is {level}."
+        when = _hour_en(a.coldest_time)
+        temp_t = f" The temperature may fall to about {_deg_text(a.tmin_median)} around {when}."
+        temp_s = f" The temperature may fall to about {_deg_speech_en(a.tmin_median)} around {when}."
+        crop_line = f" Your {crop.name_en.lower()} is at the {crop.stage_en} stage."
+        agree = f" {a.agreement_text} point to frost."
+        foot = " This is not an official IMD warning. Send /stop to stop."
+        text = head + temp_t + sky + crop_line + agree + " " + advice + foot
+        speech = head + temp_s + sky + crop_line + " " + advice + " This is not an official IMD warning."
+        return Message("en", text, speech)
+    raise ValueError(f"unsupported language: {lang!r}")
+
+
+def not_sure(lang: str = "hi") -> Message:
+    if lang == "hi":
+        text = (
+            "पाला: आज रात का अनुमान साफ़ नहीं है, मौसम मॉडल अलग-अलग बात कह रहे हैं। "
+            "रात 8 बजे /status भेजकर फिर देखें। यह IMD की आधिकारिक चेतावनी नहीं है।"
+        )
+        speech = (
+            "पाला: आज रात का अनुमान साफ़ नहीं है, मौसम मॉडल अलग-अलग बात कह रहे हैं। "
+            "रात आठ बजे फिर देखें। यह IMD की आधिकारिक चेतावनी नहीं है।"
+        )
+        return Message("hi", text, speech)
+    if lang == "en":
+        text = (
+            "Paala: tonight's forecast is unclear; the weather models disagree. "
+            "Send /status at 8 PM to check again. This is not an official IMD warning."
+        )
+        return Message("en", text, text.replace("Send /status at 8 PM to check again", "Check again at 8 PM"))
+    raise ValueError(f"unsupported language: {lang!r}")
