@@ -69,12 +69,12 @@ def test_punjabi_alert_is_gurmukhi_text_with_hindi_speech():
     assert not_sure("pa").speech == not_sure("hi").speech and "ਪਾਲਾ:" in not_sure("pa").text
 
 
-def test_cold_night_line_for_animals_and_elderly_only_at_or_below_four():
+def test_cold_night_line_for_animals_and_elderly_only_at_or_below_two():
     cold = assessment(1.0, 1.5, 2.0)
-    assert cold.tmin_median <= 4.0
+    assert cold.tmin_median <= 2.0
     for lang, word in (("hi", "पशुओं"), ("pa", "ਪਸ਼ੂਆਂ"), ("en", "keep animals")):
         assert word in frost_alert(cold, MUSTARD, lang).text
     assert "पशुओं" in frost_alert(cold, MUSTARD, "hi").speech
-    mild = assessment(5.5, 6.0, 6.5, crit=4.0)
-    assert mild.tmin_median > 4.0
+    mild = assessment(3.0, 3.5, 4.0, crit=4.0)
+    assert mild.tmin_median > 2.0
     assert "keep animals" not in frost_alert(mild, MUSTARD, "en").text
