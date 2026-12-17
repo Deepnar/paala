@@ -28,7 +28,7 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 | Backtest (`src/backtest/`) | code done, tested on synthetic data; real run pending |
 | AWS stack (SAM) | not started |
 | Telegram bot | not started |
-| Dashboard | not started |
+| Dashboard | track record and how-it-works pages, on sample data until real results land |
 
 ## How Paala decides
 
@@ -52,14 +52,27 @@ stitched from later runs.
 ## Development
 
 ```bash
-uv run --extra dev pytest
-uv run --extra dev ruff check .
+uv sync
+uv run pytest
+uv run ruff check .
 
 # score tonight for one place (needs internet)
 PYTHONPATH=src python -m tonight --lat 29.91 --lon 73.88 --crop mustard --sow 10
 
 # backtest on the training seasons; the held-out winter needs --final
 PYTHONPATH=src python -m backtest.runner --split tune --out results/tune.json
+
+# regenerate the synthetic sample the dashboard shows until real results exist
+PYTHONPATH=src python scripts/make_sample_results.py web/public/sample-results.json
+```
+
+Dashboard (Vite + React):
+
+```bash
+cd web
+npm install
+npm run dev     # loads /results.json, falls back to /sample-results.json with a SAMPLE banner
+npm run build
 ```
 
 ## Data
