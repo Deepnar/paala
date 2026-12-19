@@ -3,7 +3,14 @@
 Nightly frost warnings for rabi farmers in North India, delivered as a Hindi voice note before 5 PM, with an
 honest record of how often the warning was right on past winters.
 
-> Work in progress for Winter Hacks 2026 (WeMakeDevs × AWS Builder Center, 17–20 Dec 2026).
+> Built for Winter Hacks 2026 (WeMakeDevs × AWS Builder Center, 17–20 Dec 2026).
+
+## Try it
+
+- Telegram bot: [@paala_frost_alert_bot](https://t.me/paala_frost_alert_bot). Send `/start` and share your field's
+  location. It only speaks on risky nights, so most evenings you will hear nothing.
+- Dashboard: <https://main.dtv9fvj1udkoy.amplifyapp.com>. The track record, tonight's map and how it works.
+- Live since 19 Dec 2026 on AWS (ap-south-1). The stack may be taken down after judging to save credits.
 
 ## What it does
 
@@ -21,15 +28,13 @@ Paala is not an official IMD warning. It complements IMD's agromet advisories.
 
 | Part | State |
 |---|---|
-| Risk rules (`src/common/risk.py`) | done, tested |
-| Forecast client (`src/common/openmeteo.py`) | done, tested with fixtures |
-| Alert decision and caps (`src/common/alerts.py`) | done, tested |
-| Messages in Hindi, Punjabi (Gurmukhi) and English (`src/common/messages.py`) | done, tested; a Punjabi alert is spoken in Hindi (Polly has no Punjabi voice); Hindi and Punjabi need a native reader |
-| `/why`, area track record line, very-cold-night line | done, tested |
+| Risk rules, forecast client, alert decision and caps (`src/common/`) | done, tested |
+| Messages in Hindi, Punjabi (Gurmukhi) and English | done, tested; a Punjabi alert is spoken in Hindi (Polly has no Punjabi voice); Hindi and Punjabi still need a native reader |
 | Backtest (`src/backtest/`) | tuned on station data; held-out test season scored once (see [docs/backtest.md](docs/backtest.md)) |
-| AWS stack (`template.yaml`, `statemachine/`) | written and linted; DynamoDB store tested on moto; not deployed |
-| Dashboard | track record with replayed nights, tonight's map and how-it-works pages; shows sample data until real results are copied in |
-| Bot and nightly run (`src/handlers/`) | sign-up, commands, nightly run, voice and morning follow-up as tested Lambda code; not yet live |
+| AWS stack (`template.yaml`, `statemachine/`) | deployed with SAM on 19 Dec 2026; nightly run at 16:30 IST and morning follow-up at 07:30 IST scheduled |
+| Bot (`src/handlers/`) | live on Telegram: sign-up, `/status`, `/why`, `/stop`, `/delete`, morning answers |
+| Dashboard (`web/`) | hosted on Amplify; reads the live API (`/api/backtest`, `/api/tonight`) |
+| Live checks | recent nights compared with airport station reports (see [docs/live-check.md](docs/live-check.md)) |
 
 ## How Paala decides
 
@@ -123,12 +128,35 @@ reanalysis truth, and only 4 events) and the variants tried afterwards on tune d
 
 ## Deploying (AWS SAM)
 
-Nothing is deployed from this repo by default. With the `paala` profile signed in (`aws login --profile paala`):
+With the `paala` profile signed in (`aws login --profile paala`). The bot token and webhook secret are created by
+hand and never stored in git:
 
 ```bash
 aws ssm put-parameter --name /paala/telegram-token --type SecureString --value "<bot token>" --profile paala
 aws ssm put-parameter --name /paala/webhook-secret --type SecureString --value "<random string>" --profile paala
-sam build && sam deploy --guided   # stack paala, ap-south-1; later: sam deploy
+sam build && sam deploy   # samconfig.toml: stack paala, ap-south-1, tag project=paala
+
+# point Telegram at the API (token and secret read from SSM, never printed)
+TOK=$(aws ssm get-parameter --name /paala/telegram-token --with-decryption --query Parameter.Value --output text --profile paala)
+SEC=$(aws ssm get-parameter --name /paala/webhook-secret --with-decryption --query Parameter.Value --output text --profile paala)
+curl -s "https://api.telegram.org/bot$TOK/setWebhook" --data-urlencode "url=<WebhookUrl output>" \
+  --data-urlencode "secret_token=$SEC" --data-urlencode 'allowed_updates=["message","callback_query"]'
+unset TOK SEC
+
+# the dashboard's backtest JSON, then a manual nightly run
+aws s3 cp web/public/results.json s3://<DataBucketName>/public/backtest.json --content-type application/json --profile paala
+aws stepfunctions start-execution --state-machine-arn <NightlyRunArn> --profile paala
+```
+
+The dashboard is built with `web/.env.production` (the API URLs) and uploaded to an Amplify app as a zip
+(`aws amplify create-deployment` / `start-deployment`).
+
+Teardown after judging:
+
+```bash
+sam delete --stack-name paala --profile paala   # empty the data bucket first if it refuses
+aws amplify delete-app --app-id <app id> --profile paala
+aws ssm delete-parameters --names /paala/telegram-token /paala/webhook-secret --profile paala
 ```
 
 [docs/architecture.md](docs/architecture.md) has a diagram of the stack and one night step by step. The stack: an HTTP API (`POST /telegram/webhook`, `GET /api/tonight`, `GET /api/backtest`), seven Lambda functions,
