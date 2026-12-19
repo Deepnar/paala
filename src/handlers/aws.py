@@ -60,12 +60,22 @@ class Deps:
 @cache
 def _aws_deps() -> Deps:  # pragma: no cover - needs AWS
     import boto3
+    from botocore.config import Config
 
     from common.dynamo_store import DynamoStore
 
     env = os.environ
     names = {k: env[f"{k.upper()}_TABLE"] for k in ("farms", "cells", "alerts", "feedback")}
     ssm = boto3.client("ssm")
+    # Presigned audio links must use the regional endpoint and SigV4: a link on the global s3.amazonaws.com host
+    # answers 400 for a bucket outside us-east-1, so Telegram could not fetch the voice note.
+    region = env["AWS_REGION"]
+    s3 = boto3.client(
+        "s3",
+        region_name=region,
+        endpoint_url=f"https://s3.{region}.amazonaws.com",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
 
     @cache
     def param(name: str) -> str:
@@ -74,7 +84,7 @@ def _aws_deps() -> Deps:  # pragma: no cover - needs AWS
     return Deps(
         store=DynamoStore.from_names(names, boto3.resource("dynamodb")),
         bucket=env["BUCKET"],
-        s3=boto3.client("s3"),
+        s3=s3,
         polly=boto3.client("polly"),
         cloudwatch=boto3.client("cloudwatch"),
         token=lambda: param(env["TOKEN_PARAM"]),
