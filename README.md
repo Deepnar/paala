@@ -7,6 +7,7 @@ honest record of how often the warning was right on past winters.
 
 ## Try it
 
+- Demo video (under 3 minutes): <https://youtu.be/LLIlSYhJDvk>
 - Telegram bot: [@paala_frost_alert_bot](https://t.me/paala_frost_alert_bot). Send `/start` and share your field's
   location. It only speaks on risky nights, so most evenings you will hear nothing.
 - Dashboard: <https://main.dtv9fvj1udkoy.amplifyapp.com>. The track record, tonight's map and how it works.
@@ -151,13 +152,14 @@ aws stepfunctions start-execution --state-machine-arn <NightlyRunArn> --profile 
 The dashboard is built with `web/.env.production` (the API URLs) and uploaded to an Amplify app as a zip
 (`aws amplify create-deployment` / `start-deployment`).
 
-Teardown after judging:
+Teardown after judging, in one command (asks once, prints no secrets):
 
 ```bash
-sam delete --stack-name paala --profile paala   # empty the data bucket first if it refuses
-aws amplify delete-app --app-id <app id> --profile paala
-aws ssm delete-parameters --names /paala/telegram-token /paala/webhook-secret --profile paala
+AWS_PROFILE=paala scripts/teardown.sh
 ```
+
+It removes the Telegram webhook, empties the data bucket, deletes the SAM stack, the Amplify app and the two SSM
+parameters. If the Amplify app isn't found by name, pass `APP_ID=<app id>`.
 
 [docs/architecture.md](docs/architecture.md) has a diagram of the stack and one night step by step. The stack: an HTTP API (`POST /telegram/webhook`, `GET /api/tonight`, `GET /api/backtest`), seven Lambda functions,
 four on-demand DynamoDB tables, a private S3 bucket, a Step Functions state machine run by EventBridge Scheduler at
